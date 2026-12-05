@@ -1,7 +1,7 @@
 # site
 
 Eshan's personal site, built agent-first.
-Agents are the primary readers: the site publishes `llms.txt`, `llms-full.txt`, and a Markdown version of every page, and will add JSON-LD describing its owner as a schema.org `Person`.
+Agents are the primary readers: the site publishes `llms.txt`, `llms-full.txt`, a Markdown version of every page, and JSON-LD describing its owner as a schema.org `Person`.
 Humans get a playful, distinctive view on top of the same content.
 
 `/` is the agent view: `# eshan06`, "made for agents", how to read the site, and an agent prompt, on deep blue.
@@ -45,6 +45,12 @@ The build writes the files agents read, all from the route table in `src/lib/rou
 - `robots.txt`, which names AI agents with a `Content-Signal` line, and `sitemap.xml`.
 
 Every HTML page links its twin and `llms.txt` in `<head>` through `src/components/DiscoveryLinks.astro`.
+
+Every HTML page also embeds one schema.org JSON-LD graph through `src/components/JsonLd.astro`, built by `src/lib/json-ld.ts` and typed with `schema-dts`.
+The graph always holds the owner as a `Person` (`/#person`) and the site as a `WebSite` they wrote (`/#website`).
+`/` and `/humans` add a `ProfilePage` and the project list, and each project page adds a `WebPage` and a `SoftwareSourceCode` (`/projects/<slug>#project`).
+The graph never carries an `email`, `telephone`, or `address` key.
+
 `vercel.json` sets the Markdown and plain text headers.
 `npm run check:agent` checks the built site, and the Preview smoke workflow checks the headers of every successful Vercel deployment.
 
@@ -61,7 +67,7 @@ Every HTML page links its twin and `llms.txt` in `<head>` through `src/component
 | `npm test`               | Run the Vitest suite.                                            |
 | `npm run check:public`   | Scan the content and the built site for the public content rule. |
 | `npm run build:fixture`  | Build the test fixture site in `tests/fixtures/site`.            |
-| `npm run check:agent`    | Check the agent files in `dist/`.                                |
+| `npm run check:agent`    | Check the agent files and JSON-LD in `dist/`.                    |
 | `npm run check:a11y`     | Run Playwright and axe-core on the built pages.                  |
 | `npm run check:perf`     | Run Lighthouse CI with the `/` and human-page budgets.           |
 | `npm run smoke -- <url>` | Check the headers a deployment serves.                           |

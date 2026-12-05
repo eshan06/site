@@ -5,6 +5,7 @@ import { render } from "astro:content";
 import HumanPage from "../layouts/HumanPage.astro";
 import { getProfile, type ProjectPage } from "../lib/human-pages.ts";
 import { projectMeta } from "../lib/human-view.ts";
+import { siteOrigin } from "../lib/routes.ts";
 
 type Props = ProjectPage;
 
@@ -24,6 +25,7 @@ const links = [
   description={route.summary}
   twinPath={route.twinPath}
   footLinks={[{ href: "/humans", label: "← all projects" }]}
+  jsonLd={route.toJsonLd(siteOrigin(Astro.site))}
 >
   <h1>{route.title}</h1>
   <p class="grey">{projectMeta(data)}</p>

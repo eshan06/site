@@ -23,3 +23,6 @@ tests/.runs/
 test-results/
 playwright-report/
 .lighthouseci/
+
+# local agent settings
+.claude/settings.local.json

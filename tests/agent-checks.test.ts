@@ -3,13 +3,22 @@ import { describe, expect, it } from "vitest";
 import {
   distFileOf,
   headersFor,
+  jsonLdScripts,
   linkTags,
   pagePathOf,
   parseLlmsTxt,
   runAgentChecks,
   type CheckId,
 } from "../scripts/agent-checks.ts";
-import { SITE, VERCEL_JSON, defined, goodDist, page } from "./support/built-site.ts";
+import {
+  SITE,
+  VERCEL_JSON,
+  defined,
+  goodDist,
+  jsonLdFor,
+  jsonLdScript,
+  page,
+} from "./support/built-site.ts";
 
 function failures(files: Map<string, string>, vercelJson: unknown = VERCEL_JSON) {
   const results = runAgentChecks({ files, vercelJson, site: SITE });
@@ -48,13 +57,13 @@ describe("path helpers", () => {
 
 describe("runAgentChecks", () => {
   it("passes a site built from the route table", () => {
-    expect(failures(goodDist())).toEqual({ A1: [], A2: [], A3: [], A4: [], A7: [] });
+    expect(failures(goodDist())).toEqual({ A1: [], A2: [], A3: [], A4: [], A5: [], A7: [] });
   });
 
   it("passes while /humans has no page yet, because / still owns /index.md", () => {
     const files = goodDist();
     files.delete("humans.html");
-    expect(failures(files)).toEqual({ A1: [], A2: [], A3: [], A4: [], A7: [] });
+    expect(failures(files)).toEqual({ A1: [], A2: [], A3: [], A4: [], A5: [], A7: [] });
   });
 
   describe("A1 route parity", () => {
@@ -74,8 +83,8 @@ describe("runAgentChecks", () => {
 
     it("fails a page whose discovery links are missing or wrong", () => {
       const files = goodDist();
-      files.set("humans.html", "<html><head><title>h</title></head></html>");
-      files.set("projects/alpha.html", page("/index.md"));
+      files.set("humans.html", `<html><head><title>h</title>${jsonLdFor("/humans")}</head></html>`);
+      files.set("projects/alpha.html", page("/index.md", "/projects/alpha"));
       expect(only(files, "A1")).toEqual([
         '/humans needs exactly one <link rel="alternate" type="text/markdown" href="/index.md">.',
         '/humans needs exactly one <link rel="describedby" href="/llms.txt">.',
@@ -175,6 +184,139 @@ describe("runAgentChecks", () => {
       const files = goodDist();
       files.set("llms-full.txt", `${files.get("llms-full.txt")}${"x".repeat(205 * 1024)}`);
       expect(only(files, "A4")).toEqual([expect.stringMatching(/over the 204800 byte budget/)]);
+    });
+  });
+
+  describe("A5 JSON-LD", () => {
+    /** The graph of a built page, parsed, so a test can change it and put it back. */
+    function graphOf(
+      files: Map<string, string>,
+      file: string,
+    ): { "@graph": Record<string, unknown>[] } {
+      const html = defined(files.get(file));
+      return JSON.parse(defined(jsonLdScripts(html)[0])) as { "@graph": Record<string, unknown>[] };
+    }
+
+    function withGraph(files: Map<string, string>, file: string, graph: unknown) {
+      const html = defined(files.get(file)).replace(
+        /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+        jsonLdScript(graph),
+      );
+      files.set(file, html);
+    }
+
+    function node(graph: { "@graph": Record<string, unknown>[] }, type: string) {
+      return defined(graph["@graph"].find((candidate) => candidate["@type"] === type));
+    }
+
+    it("reads ld+json scripts and skips other scripts", () => {
+      const html = `<script type="application/ld+json">{"a":1}</script><script>x()</script><script type='application/ld+json'>[]</script>`;
+      expect(jsonLdScripts(html)).toEqual(['{"a":1}', "[]"]);
+    });
+
+    it("fails a page with no graph or with two graphs", () => {
+      const files = goodDist();
+      files.set(
+        "humans.html",
+        defined(files.get("humans.html")).replace(/<script[\s\S]*<\/script>/, ""),
+      );
+      const index = defined(files.get("index.html"));
+      files.set("index.html", index.replace("</head>", `${jsonLdFor("/")}</head>`));
+      expect(only(files, "A5")).toEqual([
+        "/index.html has 2 JSON-LD scripts; it needs exactly one graph.",
+        "/humans.html has 0 JSON-LD scripts; it needs exactly one graph.",
+      ]);
+    });
+
+    it("fails invalid JSON and a document that is not one graph", () => {
+      const files = goodDist();
+      withGraph(files, "index.html", "{");
+      files.set("index.html", defined(files.get("index.html")).replace('"{"', "{"));
+      withGraph(files, "humans.html", { "@context": "https://schema.org", "@type": "Person" });
+      expect(only(files, "A5")).toEqual([
+        expect.stringMatching(/^\/index\.html JSON-LD is not valid JSON: /),
+        expect.stringMatching(/^\/humans\.html JSON-LD must be one \{ "@context"/),
+      ]);
+    });
+
+    it("fails an unresolved @id and a node defined twice", () => {
+      const files = goodDist();
+      const graph = graphOf(files, "projects/alpha.html");
+      graph["@graph"].push({ ...node(graph, "WebSite") });
+      node(graph, "WebPage")["isPartOf"] = { "@id": `${SITE}/#elsewhere` };
+      withGraph(files, "projects/alpha.html", graph);
+      expect(only(files, "A5")).toEqual([
+        `/projects/alpha.html JSON-LD defines ${SITE}/#website twice.`,
+        `/projects/alpha.html JSON-LD refers to ${SITE}/#elsewhere, which no node in its graph defines.`,
+      ]);
+    });
+
+    it("fails a Person missing name, url, or sameAs", () => {
+      const files = goodDist();
+      const graph = graphOf(files, "404.html");
+      const person = node(graph, "Person");
+      delete person["name"];
+      person["url"] = "";
+      person["sameAs"] = ["http://insecure.example"];
+      withGraph(files, "404.html", graph);
+      expect(only(files, "A5")).toEqual([
+        "/404.html JSON-LD Person lacks name.",
+        "/404.html JSON-LD Person lacks url.",
+        "/404.html JSON-LD Person needs sameAs: a list of https profile URLs.",
+      ]);
+    });
+
+    it("fails a page without the Person or a WebSite authored by it", () => {
+      const files = goodDist();
+      const graph = graphOf(files, "index.html");
+      graph["@graph"] = graph["@graph"].filter((n) => n["@type"] !== "Person");
+      withGraph(files, "index.html", graph);
+      const site = graphOf(files, "humans.html");
+      node(site, "WebSite")["author"] = { "@id": `${SITE}/#website` };
+      withGraph(files, "humans.html", site);
+      expect(only(files, "A5")).toEqual([
+        `/index.html JSON-LD refers to ${SITE}/#person, which no node in its graph defines.`,
+        `/index.html JSON-LD lacks the Person ${SITE}/#person.`,
+        `/humans.html JSON-LD WebSite author must be ${SITE}/#person.`,
+      ]);
+    });
+
+    it("fails a home page without its ProfilePage", () => {
+      const files = goodDist();
+      const graph = graphOf(files, "humans.html");
+      graph["@graph"] = graph["@graph"].filter((n) => n["@type"] !== "ProfilePage");
+      withGraph(files, "humans.html", graph);
+      const index = graphOf(files, "index.html");
+      node(index, "ProfilePage")["url"] = `${SITE}/humans`;
+      withGraph(files, "index.html", index);
+      expect(only(files, "A5")).toEqual([
+        `/index.html JSON-LD ProfilePage url must be ${SITE}/.`,
+        "/humans.html JSON-LD lacks a ProfilePage.",
+      ]);
+    });
+
+    it("fails a project page without its SoftwareSourceCode by the Person", () => {
+      const files = goodDist();
+      files.set("projects/beta.html", page("/projects/alpha.md", "/projects/alpha"));
+      const graph = graphOf(files, "projects/alpha.html");
+      delete node(graph, "SoftwareSourceCode")["author"];
+      withGraph(files, "projects/alpha.html", graph);
+      const messages = failures(files).A5;
+      expect(messages).toEqual([
+        `/projects/alpha.html JSON-LD SoftwareSourceCode author must be ${SITE}/#person.`,
+        `/projects/beta.html JSON-LD lacks the SoftwareSourceCode ${SITE}/projects/beta#project.`,
+      ]);
+    });
+
+    it.each(["email", "telephone", "address"])("fails a %s key anywhere in the graph", (key) => {
+      const files = goodDist();
+      const graph = graphOf(files, "index.html");
+      const person = node(graph, "Person");
+      person["affiliation"] = { "@type": "CollegeOrUniversity", name: "U", [key]: "x" };
+      withGraph(files, "index.html", graph);
+      expect(only(files, "A5")).toEqual([
+        `/index.html JSON-LD has a "${key}" key; the site publishes no contact details.`,
+      ]);
     });
   });
 

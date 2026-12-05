@@ -94,7 +94,8 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
     );
 
     for (const html of [humans, project, notFound]) {
-      expect(html).not.toMatch(/<script/i);
+      // The one script is the JSON-LD graph, which is data that browsers never run.
+      expect(html?.match(/<script\b[^>]*>/gi)).toEqual(['<script type="application/ld+json">']);
       expect(html).toContain('<a href="/">render for agents');
       expect(html).toContain('<a href="/">← render for agents</a>');
     }
@@ -120,6 +121,17 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
     );
     expect(html).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
     expect(html).toContain('<link rel="describedby" href="/llms.txt">');
+
+    // One JSON-LD graph: the owner, the site, and this page as their ProfilePage.
+    const graphs = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)];
+    expect(graphs).toHaveLength(1);
+    const graph = JSON.parse(graphs[0]?.[1] ?? "") as { "@graph": { "@type": string }[] };
+    expect(graph["@graph"].map((node) => node["@type"])).toEqual([
+      "Person",
+      "WebSite",
+      "ProfilePage",
+      "ItemList",
+    ]);
 
     // Focus order: render for humans, pause, /llms.txt, then the prompt.
     const order = [
@@ -221,7 +233,7 @@ describe("agent files in a real build", { timeout: BUILD_TIMEOUT_MS }, () => {
       await readFile(fileURLToPath(new URL("../vercel.json", import.meta.url)), "utf8"),
     ) as unknown;
     const results = runAgentChecks({ files, vercelJson, site: "https://fixture.example" });
-    expect(Object.fromEntries(results)).toEqual({ A1: [], A2: [], A3: [], A4: [], A7: [] });
+    expect(Object.fromEntries(results)).toEqual({ A1: [], A2: [], A3: [], A4: [], A5: [], A7: [] });
   });
 });
 

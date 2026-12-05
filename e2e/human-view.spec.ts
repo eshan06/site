@@ -70,7 +70,8 @@ test.describe("human view", () => {
       const response = await page.goto(url);
       const html = (await response?.text()) ?? "";
 
-      expect(html).not.toMatch(/<script/i);
+      // The one script is the JSON-LD graph, which is data that browsers never run.
+      expect(html.match(/<script\b[^>]*>/gi)).toEqual(['<script type="application/ld+json">']);
       expect(html).not.toMatch(/<link[^>]+rel="?stylesheet/i);
       expect(html).not.toMatch(/<img/i);
       expect(loaded).toEqual(["document"]);
