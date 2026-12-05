@@ -161,6 +161,9 @@ describe("agent files in a real build", { timeout: BUILD_TIMEOUT_MS }, () => {
       "- [Confirmed Project](https://fixture.example/projects/confirmed-project.md): A confirmed fixture project.",
     );
     expect(files.get("llms-full.txt")).not.toContain("Draft Project");
+    // The 404 is not a route and has no twin, but still points agents at llms.txt.
+    expect(files.get("404.html")).toContain('<link rel="describedby" href="/llms.txt">');
+    expect(files.get("404.html")).not.toContain('type="text/markdown"');
 
     const vercelJson = JSON.parse(
       await readFile(fileURLToPath(new URL("../vercel.json", import.meta.url)), "utf8"),

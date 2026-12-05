@@ -135,7 +135,7 @@ export function llmsFullTxt({ routes, profile, site }: AgentFileInput): string {
   return text;
 }
 
-/** AI agents `robots.txt` names, each welcome to read, cite, and train on the site. */
+/** AI agents `robots.txt` names, each welcome to read and cite the site. */
 export const AI_AGENTS = [
   "GPTBot",
   "OAI-SearchBot",
@@ -154,8 +154,8 @@ export const AI_AGENTS = [
   "MistralAI-User",
 ] as const;
 
-/** The Content Signals the site sends: search, answers, and training are all welcome. */
-export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
+/** The Content Signals the site sends: search and answers are welcome. */
+export const CONTENT_SIGNAL = "search=yes, ai-input=yes";
 
 /** `robots.txt`: everyone may crawl, AI agents are named, and the sitemap is listed. */
 export function robotsTxt(site: string): string {

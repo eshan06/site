@@ -32,7 +32,7 @@ const { title, handle, description, twinPath, footLinks = [] } = Astro.props;
     <meta name="color-scheme" content="light" />
     <title>{documentTitle(title, handle)}</title>
     <meta name="description" content={description} />
-    {twinPath && <DiscoveryLinks twinPath={twinPath} />}
+    <DiscoveryLinks twinPath={twinPath} />
   </head>
   <body>
     <nav class="back" aria-label="View">

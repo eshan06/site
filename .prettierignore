@@ -6,4 +6,3 @@ tests/.runs/
 test-results/
 playwright-report/
 .lighthouseci/
-.claude/settings.local.json
