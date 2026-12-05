@@ -27,13 +27,10 @@ export function negotiatedTwin(pathname: string): string | null {
 }
 
 /**
- * The origin canonical links point at: the production host Vercel supplies in
- * `VERCEL_PROJECT_PRODUCTION_URL` (no scheme), else the request's own origin.
+ * The origin canonical links point at, whichever host served the request: the same value as
+ * `SITE` in `src/lib/site-url.ts`, which this file cannot import (see above).
  */
-export function canonicalOrigin(env: Record<string, string | undefined>, requestUrl: URL): string {
-  const host = env["VERCEL_PROJECT_PRODUCTION_URL"];
-  return host ? `https://${host}` : requestUrl.origin;
-}
+export const SITE_ORIGIN = "https://www.eshanshah.dev";
 
 /**
  * The headers a negotiated Markdown response carries: the ones `vercel.json` gives every `.md`
@@ -48,11 +45,15 @@ export function markdownHeaders(canonicalUrl: string): Record<string, string> {
   };
 }
 
-export default function middleware(request: Request): Response {
+/** Negotiates one request, with canonical links on `siteOrigin`. */
+export function negotiate(request: Request, siteOrigin: string): Response {
   if (!acceptsMarkdown(request)) return next();
   const url = new URL(request.url);
   const twin = negotiatedTwin(url.pathname);
   if (twin === null) return next();
-  const canonical = `${canonicalOrigin(process.env, url)}${url.pathname}`;
-  return rewrite(new URL(twin, url), { headers: markdownHeaders(canonical) });
+  return rewrite(new URL(twin, url), { headers: markdownHeaders(`${siteOrigin}${url.pathname}`) });
+}
+
+export default function middleware(request: Request): Response {
+  return negotiate(request, SITE_ORIGIN);
 }

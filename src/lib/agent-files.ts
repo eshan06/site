@@ -18,7 +18,7 @@ export interface AgentFileInput {
   profile: Profile;
   /** The owner's work experience, in any order; `llms.txt` lists it. */
   experience?: readonly ExperienceEntry[] | undefined;
-  /** The site origin, such as `https://eshan06.vercel.app`, with no trailing slash. */
+  /** The site origin, such as `https://www.eshanshah.dev`, with no trailing slash. */
   site: string;
 }
 

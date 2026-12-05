@@ -4,10 +4,10 @@ import { defineConfig, passthroughImageService } from "astro/config";
 
 import { placeholderGuard } from "./src/integrations/placeholder-guard.ts";
 import { vercelOutput } from "./src/integrations/vercel-output.ts";
-import { siteUrl } from "./src/lib/site-url.ts";
+import { SITE } from "./src/lib/site-url.ts";
 
 export default defineConfig({
-  site: siteUrl(),
+  site: SITE,
   // Every page is prerendered; `src/pages/agent.ts` opts out and becomes the one Vercel Function.
   output: "static",
   adapter: vercel(),

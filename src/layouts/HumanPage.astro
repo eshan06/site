@@ -5,6 +5,7 @@
 import type { Graph } from "schema-dts";
 
 import DiscoveryLinks from "../components/DiscoveryLinks.astro";
+import SiteIcons from "../components/SiteIcons.astro";
 import JsonLd from "../components/JsonLd.astro";
 import { documentTitle } from "../lib/human-view.ts";
 
@@ -38,6 +39,7 @@ const { title, siteName, description, twinPath, footLinks = [], jsonLd } = Astro
     <title>{documentTitle(title, siteName)}</title>
     <meta name="description" content={description} />
     <DiscoveryLinks twinPath={twinPath} />
+    <SiteIcons />
     <JsonLd graph={jsonLd} />
   </head>
   <body>

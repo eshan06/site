@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import middleware, { config } from "../middleware.ts";
+import { config, negotiate } from "../middleware.ts";
 import { headersFor } from "../scripts/agent-checks.ts";
 import {
   MISSING_PAGE,
@@ -11,6 +11,7 @@ import {
   type Fetch,
 } from "../scripts/preview-smoke.ts";
 import { handleAgentRequest } from "../src/lib/agent-endpoint.ts";
+import { ICONS } from "../src/lib/icons.ts";
 import { SITE, VERCEL_JSON, agentEndpoint, goodDist } from "./support/built-site.ts";
 
 const ORIGIN = "https://preview.example";
@@ -18,6 +19,8 @@ const ORIGIN = "https://preview.example";
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
   md: "text/markdown",
+  png: "image/png",
+  svg: "image/svg+xml",
   txt: "text/plain; charset=utf-8",
   xml: "application/xml",
 };
@@ -34,19 +37,23 @@ function fileFor(pathname: string): string {
  * Serves a built site the way Vercel does: the Routing Middleware on paths its matcher takes,
  * `cleanUrls` paths, a default Content-Type by extension, the `vercel.json` headers on top, then
  * the headers a middleware rewrite adds; a missing file gets `404.html` with status 404.
- * `/agent` goes to the function.
+ * `/agent` goes to the function. The middleware links canonical pages on `siteOrigin`, the
+ * fixture site's production origin unless a test gives another. The site icons from `public/`
+ * are served too, unless `icons` is false.
  */
 function vercel(
   files: Map<string, string>,
   vercelJson: unknown = VERCEL_JSON,
-  { runMiddleware = true, endpoint = agentEndpoint() } = {},
+  { runMiddleware = true, endpoint = agentEndpoint(), siteOrigin = SITE, icons = true } = {},
 ): Fetch {
+  const served = new Map(files);
+  if (icons) for (const icon of ICONS) served.set(icon.href.slice(1), "icon");
   return async (url, init) => {
     let { pathname } = new URL(url);
     if (pathname === "/agent") return handleAgentRequest(new Request(url, init), endpoint);
     const extra = new Headers();
     if (runMiddleware && MATCHER.test(pathname)) {
-      const result = middleware(new Request(url, init));
+      const result = negotiate(new Request(url, init), siteOrigin);
       const target = result.headers.get("x-middleware-rewrite");
       if (target !== null) {
         pathname = new URL(target).pathname;
@@ -55,25 +62,17 @@ function vercel(
         }
       }
     }
-    const found = files.get(fileFor(pathname));
+    const found = served.get(fileFor(pathname));
     const file = found === undefined ? "404.html" : fileFor(pathname);
     const headers = new Headers({ "content-type": TYPES[file.split(".").at(-1) ?? ""] ?? "" });
     for (const [key, value] of headersFor(vercelJson, pathname)) headers.set(key, value);
     for (const [key, value] of extra) headers.set(key, value);
-    return new Response(files.get(file) ?? "not found", {
+    return new Response(served.get(file) ?? "not found", {
       status: found === undefined ? 404 : 200,
       headers,
     });
   };
 }
-
-beforeEach(() => {
-  vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", new URL(SITE).host);
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("deploymentOrigin", () => {
   it("accepts a URL with or without a scheme", () => {
@@ -115,9 +114,14 @@ describe("smoke", () => {
     expect(problems).toHaveLength(9);
   });
 
+  it("fails a deployment that does not serve the site icons", async () => {
+    const problems = await smoke(ORIGIN, vercel(goodDist(), VERCEL_JSON, { icons: false }));
+    expect(problems).toEqual(ICONS.map((icon) => `${icon.href}: status 404, expected 200.`));
+  });
+
   it("fails a canonical link that does not point at the production origin", async () => {
-    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
-    expect(await smoke(ORIGIN, vercel(goodDist()))).toEqual([
+    const fetch = vercel(goodDist(), VERCEL_JSON, { siteOrigin: ORIGIN });
+    expect(await smoke(ORIGIN, fetch)).toEqual([
       '/ (Accept: text/markdown): Link lacks <https://site.example/>; rel="canonical".',
       '/humans (Accept: text/markdown): Link lacks <https://site.example/humans>; rel="canonical".',
       '/projects/alpha (Accept: text/markdown): Link lacks <https://site.example/projects/alpha>; rel="canonical".',

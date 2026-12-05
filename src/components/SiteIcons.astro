@@ -1,0 +1,9 @@
+---
+// The site icon links for a page's <head>, so the browser tab shows the site's mark.
+// Every HTML page includes this, through `AgentView.astro` or `HumanPage.astro`.
+import { ICONS, iconSizes } from "../lib/icons.ts";
+---
+
+{ICONS.map((icon) => (
+  <link rel={icon.rel} href={icon.href} type={icon.type} sizes={iconSizes(icon)} />
+))}

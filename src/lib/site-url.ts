@@ -1,13 +1,7 @@
 // The site's public origin, shared by `astro.config.mjs` and the `check:agent` script.
+// Every absolute URL the build writes starts with it, in production, previews, and local builds,
+// so a preview never links to itself and the bare `eshanshah.dev` redirect is never linked.
+// `middleware.ts` cannot import this file, so it repeats the value; a test keeps the two equal.
 
-/** The origin a local build uses when Vercel does not supply a production host. */
-export const LOCAL_SITE = "http://localhost:4321";
-
-/**
- * Vercel sets `VERCEL_PROJECT_PRODUCTION_URL` to the production host, without a scheme,
- * in every environment, so preview builds also link to the production origin.
- */
-export function siteUrl(env: Record<string, string | undefined> = process.env): string {
-  const host = env["VERCEL_PROJECT_PRODUCTION_URL"];
-  return host ? `https://${host}` : LOCAL_SITE;
-}
+/** The production origin, with no trailing slash. */
+export const SITE = "https://www.eshanshah.dev";

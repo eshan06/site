@@ -3,6 +3,7 @@
 // and that `/agent` keeps its contract.
 // Pure apart from the injected `fetch`, so it can be unit tested; `smoke.ts` runs it.
 import { MAX_COMMAND_BYTES } from "../src/agent/commands.ts";
+import { ICONS } from "../src/lib/icons.ts";
 import { linkTags, parseLlmsTxt } from "./agent-checks.ts";
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -114,6 +115,8 @@ export async function smoke(
     problems.push("/robots.txt: no Content-Signal line.");
   }
   await get("/sitemap.xml", { type: "application/xml" });
+  // The browser tab's site icon, which every page links.
+  for (const icon of ICONS) await get(icon.href, { type: icon.type, exact: true });
 
   if (siteOrigin) await negotiation(siteOrigin, twins, get, problems);
   problems.push(...(await smokeAgent(origin, fetch, log, result?.title)));

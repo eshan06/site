@@ -11,6 +11,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { runAgentChecks } from "../scripts/agent-checks.ts";
 import { stillFrame } from "../src/engine/still.ts";
+import { ICONS, iconSizes } from "../src/lib/icons.ts";
 
 const run = promisify(execFile);
 
@@ -66,6 +67,16 @@ afterAll(async () => {
   await rm(RUNS, { recursive: true, force: true });
 });
 
+/** Expects a page to link every site icon, and the build to ship each icon file. */
+function expectIcons(dist: string, html: string | undefined): void {
+  for (const icon of ICONS) {
+    expect(html).toContain(
+      `<link rel="${icon.rel}" href="${icon.href}" type="${icon.type}" sizes="${iconSizes(icon)}">`,
+    );
+    expect(existsSync(join(dist, icon.href.slice(1))), icon.href).toBe(true);
+  }
+}
+
 // Cold astro builds can take tens of seconds, far beyond the default 5 s test timeout.
 const BUILD_TIMEOUT_MS = 120_000;
 
@@ -101,6 +112,7 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
       // Agent files are named, never linked, in the body; agents find them through the head.
       const body = html?.split("</head>")[1] ?? "";
       expect(body).not.toMatch(/<a [^>]*href="[^"]*\.(md|txt|xml)"/);
+      expectIcons(dist, html);
     }
     expect(humans).toContain("<h1>Fixture Person</h1>");
     expect(humans).toContain('<a href="/projects/confirmed-project">Confirmed Project</a>');
@@ -118,6 +130,7 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
     const html = await readFile(join(dist, "index.html"), "utf8");
 
     expect(html).toContain("<title>Fixture Person</title>");
+    expectIcons(dist, html);
     expect(html).toMatch(/<h1><span class="mk" aria-hidden="true"># <\/span>Fixture Person<\/h1>/);
     expect(html).toContain('<p class="made">made for agents</p>');
     expect(html).toContain(

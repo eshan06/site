@@ -1,13 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { headersFor } from "../scripts/agent-checks.ts";
 import middleware, {
-  canonicalOrigin,
+  SITE_ORIGIN,
   config,
   markdownHeaders,
+  negotiate,
   negotiatedTwin,
 } from "../middleware.ts";
 import { buildRoutes, twinPathFor } from "../src/lib/route-table.ts";
+import { SITE } from "../src/lib/site-url.ts";
 import { VERCEL_JSON } from "./support/built-site.ts";
 
 const ORIGIN = "https://preview.example";
@@ -27,10 +29,6 @@ function outcome(response: Response): string {
 
 /** Vercel matches a matcher against the whole path. */
 const matcher = new RegExp(`^${config.matcher}$`);
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("negotiatedTwin", () => {
   it("maps / and /humans to /index.md and a project page to its own twin", () => {
@@ -93,13 +91,10 @@ describe("negotiatedTwin", () => {
   });
 });
 
-describe("canonicalOrigin", () => {
-  it("prefers the production host and falls back to the request origin", () => {
-    const url = new URL(`${ORIGIN}/humans`);
-    expect(canonicalOrigin({ VERCEL_PROJECT_PRODUCTION_URL: "eshan06.vercel.app" }, url)).toBe(
-      "https://eshan06.vercel.app",
-    );
-    expect(canonicalOrigin({}, url)).toBe(ORIGIN);
+describe("SITE_ORIGIN", () => {
+  it("is the site origin the build links to", () => {
+    expect(SITE_ORIGIN).toBe(SITE);
+    expect(SITE_ORIGIN).toBe("https://www.eshanshah.dev");
   });
 });
 
@@ -145,23 +140,22 @@ describe("middleware matcher", () => {
 
 describe("middleware", () => {
   it("rewrites a Markdown request to the page's twin with the Markdown headers", () => {
-    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "eshan06.vercel.app");
     const response = run("/humans", "text/markdown");
     expect(outcome(response)).toBe("/index.md");
     expect(response.headers.get("vary")).toBe("Accept");
     expect(response.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("link")).toBe(
-      '<https://eshan06.vercel.app/humans>; rel="canonical", </llms.txt>; rel="describedby"',
+      '<https://www.eshanshah.dev/humans>; rel="canonical", </llms.txt>; rel="describedby"',
     );
     expect(outcome(run("/", "text/markdown"))).toBe("/index.md");
     expect(outcome(run("/projects/alpha", "text/markdown"))).toBe("/projects/alpha.md");
   });
 
-  it("links the canonical page on the request origin when Vercel gives no production host", () => {
-    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
-    expect(run("/", "text/markdown").headers.get("link")).toBe(
-      `<${ORIGIN}/>; rel="canonical", </llms.txt>; rel="describedby"`,
+  it("links the canonical page on the given site origin, whichever host served it", () => {
+    const request = new Request(`${ORIGIN}/`, { headers: { accept: "text/markdown" } });
+    expect(negotiate(request, "https://site.example").headers.get("link")).toBe(
+      '<https://site.example/>; rel="canonical", </llms.txt>; rel="describedby"',
     );
   });
 
