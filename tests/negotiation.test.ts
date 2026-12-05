@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { headersFor } from "../scripts/agent-checks.ts";
-import middleware, { config } from "../middleware.ts";
-import { buildRoutes } from "../src/lib/route-table.ts";
-import {
+import middleware, {
   canonicalOrigin,
+  config,
   markdownHeaders,
   negotiatedTwin,
-  twinPathFor,
-} from "../src/lib/negotiation.ts";
+} from "../middleware.ts";
+import { buildRoutes, twinPathFor } from "../src/lib/route-table.ts";
 import { VERCEL_JSON } from "./support/built-site.ts";
 
 const ORIGIN = "https://preview.example";

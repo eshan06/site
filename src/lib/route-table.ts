@@ -5,7 +5,6 @@ import type { Graph } from "schema-dts";
 
 import type { Profile, ProjectData } from "./content-schemas.ts";
 import { routeGraph } from "./json-ld.ts";
-import { SLUG, twinPathFor } from "./negotiation.ts";
 
 export type RouteKind = "agent-home" | "human-home" | "project";
 
@@ -38,7 +37,13 @@ export interface RouteTableInput {
   projects: readonly ProjectEntry[];
 }
 
-export { twinPathFor };
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** The Markdown twin path for an HTML path. */
+export function twinPathFor(path: string): string {
+  if (path === "/" || path === "/humans") return "/index.md";
+  return `${path}.md`;
+}
 
 /** Escapes text so it reads literally inside Markdown link text. */
 export function linkText(text: string): string {
