@@ -184,7 +184,7 @@ for (const url of pages) {
         await expect(input).toHaveClass(/ghost/, { timeout: 5000 });
         // The second command is answered from the page's table, under the replay label.
         await expect(page.locator(".re .q")).toHaveText("replay › ls projects", { timeout: 15000 });
-        await expect(page.locator(".re .a")).toContainText("newest first:", { timeout: 5000 });
+        await expect(page.locator(".re .a")).toContainText(/\d+ projects?:/, { timeout: 5000 });
         await expect(page.locator(".re")).toHaveAttribute("aria-live", "off");
       }
       expect(requests).toBe(0);

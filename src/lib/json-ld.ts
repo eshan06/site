@@ -49,7 +49,7 @@ function ref(id: string): IdReference {
   return { "@id": id };
 }
 
-/** Every tag of the published projects, once each, in project order (newest first). */
+/** Every tag of the published projects, once each, in project order. */
 function topics(projects: readonly ProjectEntry[]): string[] {
   return [...new Set(projects.flatMap((project) => project.data.tags))];
 }
@@ -149,7 +149,7 @@ function projectNodes({ site, path, title, summary, project }: RouteGraphInput):
     description: data.summary,
     url: urlOf(site, path),
     author: ref(personId(site)),
-    dateCreated: String(data.year),
+    ...(data.year === undefined ? {} : { dateCreated: String(data.year) }),
     ...(data.repo ? { codeRepository: data.repo } : {}),
     ...(data.tags.length > 0 ? { keywords: data.tags.join(", ") } : {}),
     ...(data.live

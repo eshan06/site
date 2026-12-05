@@ -29,8 +29,9 @@ Then open http://localhost:4321.
 ## Content
 
 All content lives in `src/content/`, and nowhere else.
-`src/content/profile.yaml` holds the profile, and each `src/content/projects/*.md` file holds one project.
-`src/lib/content-schemas.ts` validates both, so bad content fails the build.
+`src/content/profile.yaml` holds the profile, `src/content/experience.yaml` holds the work experience (one entry per role), and each `src/content/projects/*.md` file holds one project.
+`src/lib/content-schemas.ts` validates all three, so bad content fails the build.
+The work experience shows on `/humans` and in the Markdown twin of `/` (so in `llms-full.txt`), and `llms.txt` lists each role.
 `src/lib/routes.ts` turns them into the one route table every page and generated file is built from.
 A project renders only when its frontmatter sets `confirmed: true`.
 

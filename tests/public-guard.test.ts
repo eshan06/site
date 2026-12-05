@@ -75,6 +75,10 @@ describe("repository links", () => {
     expect(kinds("https://github.com/withastro/astro")).toEqual([]);
   });
 
+  it("accepts the Access911 project's repository, which lives under a teammate's account", () => {
+    expect(kinds("Source: https://github.com/kunal-bham/access911")).toEqual([]);
+  });
+
   it("approves only repositories of confirmed projects", () => {
     const approved = approvedRepos("eshan06", [
       { repo: "https://github.com/eshan06/Kept", confirmed: true },
@@ -200,7 +204,7 @@ launched: false
 `;
 
 function project(repo: string, confirmed: boolean): string {
-  return `---\ntitle: T\nsummary: S\nyear: 2026\nrepo: ${repo}\nconfirmed: ${confirmed}\n---\n\nBody.\n`;
+  return `---\ntitle: T\nsummary: S\norder: 1\nyear: 2026\nrepo: ${repo}\nconfirmed: ${confirmed}\n---\n\nBody.\n`;
 }
 
 const CLEAN_SITE: Record<string, string> = {
@@ -258,12 +262,12 @@ describe("npm run check:public", () => {
     [
       "repository of an unconfirmed project",
       { "src/content/projects/draft.md": project("https://github.com/eshan06/draft", false) },
-      "src/content/projects/draft.md:5  link to a repository that is not a confirmed project",
+      "src/content/projects/draft.md:6  link to a repository that is not a confirmed project",
     ],
     [
       "email address in content",
       {
-        "src/content/projects/kept.md": `---\ntitle: T\nsummary: ${EMAIL}\nyear: 2026\nconfirmed: true\n---\n`,
+        "src/content/projects/kept.md": `---\ntitle: T\nsummary: ${EMAIL}\norder: 1\nyear: 2026\nconfirmed: true\n---\n`,
       },
       "src/content/projects/kept.md:3  email address",
     ],

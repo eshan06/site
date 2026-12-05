@@ -67,9 +67,16 @@ describe("negotiatedTwin", () => {
         avatar: "https://github.com/eshan06.png",
         launched: false,
       },
-      projects: ["alpha", "two-words"].map((id) => ({
+      projects: ["alpha", "two-words"].map((id, index) => ({
         id,
-        data: { title: id, summary: `About ${id}.`, year: 2025, tags: [], confirmed: true },
+        data: {
+          title: id,
+          summary: `About ${id}.`,
+          order: index + 1,
+          year: 2025,
+          tags: [],
+          confirmed: true,
+        },
         body: "Body.",
       })),
     });

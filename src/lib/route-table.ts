@@ -3,7 +3,7 @@
 // This module is pure so it can be unit tested; `routes.ts` feeds it the content collections.
 import type { Graph } from "schema-dts";
 
-import type { Profile, ProjectData } from "./content-schemas.ts";
+import type { ExperienceData, Profile, ProjectData } from "./content-schemas.ts";
 import { routeGraph } from "./json-ld.ts";
 
 export type RouteKind = "agent-home" | "human-home" | "project";
@@ -32,9 +32,62 @@ export interface ProjectEntry {
   body?: string | undefined;
 }
 
+/** A work experience entry as the content collection returns it. */
+export interface ExperienceEntry {
+  /** The role's key in `experience.yaml`. */
+  id: string;
+  data: ExperienceData;
+}
+
 export interface RouteTableInput {
   profile: Profile;
   projects: readonly ProjectEntry[];
+  /** The owner's work experience, in any order. */
+  experience?: readonly ExperienceEntry[] | undefined;
+}
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** A `YYYY-MM` month as words, such as `May 2026`. */
+export function formatMonth(month: string): string {
+  const [year, index] = month.split("-");
+  const name = MONTHS[Number(index) - 1];
+  if (year === undefined || name === undefined)
+    throw new Error(`"${month}" is not a YYYY-MM month.`);
+  return `${name} ${year}`;
+}
+
+/** When a role ran, such as `May 2026 - August 2026`. */
+export function experiencePeriod(data: Pick<ExperienceData, "start" | "end">): string {
+  return `${formatMonth(data.start)} - ${formatMonth(data.end)}`;
+}
+
+/** When and where a role ran, such as `May 2026 - August 2026 · Seattle, WA`. */
+export function experienceMeta(data: Pick<ExperienceData, "start" | "end" | "location">): string {
+  return `${experiencePeriod(data)} · ${data.location}`;
+}
+
+/** Work experience, newest role first: by start month, then end month, then company. */
+export function sortedExperience(experience: readonly ExperienceEntry[]): ExperienceEntry[] {
+  return [...experience].sort(
+    (a, b) =>
+      b.data.start.localeCompare(a.data.start) ||
+      b.data.end.localeCompare(a.data.end) ||
+      a.data.company.localeCompare(b.data.company),
+  );
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -50,14 +103,34 @@ export function linkText(text: string): string {
   return text.replace(/[\\[\]]/g, (char) => `\\${char}`);
 }
 
-/** Confirmed projects only, newest first, then by title. */
+/** Confirmed projects only, in their `order`, then by title. */
 export function publishedProjects(projects: readonly ProjectEntry[]): ProjectEntry[] {
   return projects
     .filter((project) => project.data.confirmed)
-    .sort((a, b) => b.data.year - a.data.year || a.data.title.localeCompare(b.data.title));
+    .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 }
 
-function homeMarkdown(profile: Profile, projects: readonly ProjectEntry[]): string {
+function experienceMarkdown(experience: readonly ExperienceEntry[]): string[] {
+  if (experience.length === 0) return [];
+  return [
+    "## Experience",
+    "",
+    ...experience.flatMap(({ data }) => [
+      `### ${data.role}, ${data.company}`,
+      "",
+      experienceMeta(data),
+      "",
+      ...data.bullets.map((bullet) => `- ${bullet}`),
+      "",
+    ]),
+  ];
+}
+
+function homeMarkdown(
+  profile: Profile,
+  projects: readonly ProjectEntry[],
+  experience: readonly ExperienceEntry[],
+): string {
   const projectLines =
     projects.length === 0
       ? ["No projects yet."]
@@ -74,6 +147,7 @@ function homeMarkdown(profile: Profile, projects: readonly ProjectEntry[]): stri
     "",
     profile.intro,
     "",
+    ...experienceMarkdown(experience),
     "## Projects",
     "",
     ...projectLines,
@@ -88,7 +162,8 @@ function homeMarkdown(profile: Profile, projects: readonly ProjectEntry[]): stri
 function projectMarkdown(project: ProjectEntry): string {
   const { data } = project;
   const facts = [
-    `- Year: ${data.year}`,
+    ...(data.role ? [`- Role: ${data.role}`] : []),
+    ...(data.year === undefined ? [] : [`- Year: ${data.year}`]),
     ...(data.tags.length > 0 ? [`- Tags: ${data.tags.join(", ")}`] : []),
     ...(data.repo ? [`- Repository: <${data.repo}>`] : []),
     ...(data.live ? [`- Live: <${data.live}>`] : []),
@@ -100,9 +175,8 @@ function projectMarkdown(project: ProjectEntry): string {
     "",
     `> ${data.summary}`,
     "",
-    ...facts,
-    "",
-    ...(body ? [body, ""] : []),
+    ...(facts.length > 0 ? [...facts, ""] : []),
+    ...(body ? ["## Details", "", body, ""] : []),
   ].join("\n");
 }
 
@@ -110,15 +184,24 @@ function projectMarkdown(project: ProjectEntry): string {
  * Builds the route table: `/`, `/humans`, then one `/projects/<slug>` per confirmed project.
  * An unconfirmed project never gets a route, so no surface can render it.
  */
-export function buildRoutes({ profile, projects }: RouteTableInput): Route[] {
+export function buildRoutes({ profile, projects, experience = [] }: RouteTableInput): Route[] {
   const published = publishedProjects(projects);
+  const orders = new Map<number, string>();
   for (const project of published) {
     if (!SLUG.test(project.id)) {
       throw new Error(`Project file name "${project.id}" is not a lowercase, dash-separated slug.`);
     }
+    const clash = orders.get(project.data.order);
+    if (clash !== undefined) {
+      throw new Error(
+        `Projects "${clash}" and "${project.id}" share order ${project.data.order}; give each its own.`,
+      );
+    }
+    orders.set(project.data.order, project.id);
   }
+  const roles = sortedExperience(experience);
 
-  const home = () => homeMarkdown(profile, published);
+  const home = () => homeMarkdown(profile, published, roles);
   const route = (page: Omit<Route, "twinPath" | "toJsonLd">, project?: ProjectEntry): Route => ({
     ...page,
     twinPath: twinPathFor(page.path),

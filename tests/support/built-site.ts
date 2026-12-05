@@ -41,10 +41,10 @@ export const profile: Profile = {
   launched: false,
 };
 
-function project(id: string, title: string): ProjectEntry {
+function project(id: string, title: string, order = 1): ProjectEntry {
   return {
     id,
-    data: { title, summary: `About ${id}.`, year: 2025, tags: [], confirmed: true },
+    data: { title, summary: `About ${id}.`, order, year: 2025, tags: [], confirmed: true },
     body: `${title} body.`,
   };
 }
@@ -78,7 +78,9 @@ export function jsonLdScript(graph: unknown): string {
 export function jsonLdFor(path: string): string {
   const slug = /^\/projects\/([^/]+)$/.exec(path)?.[1];
   const projects =
-    slug && !PROJECTS.some((p) => p.id === slug) ? [...PROJECTS, project(slug, slug)] : PROJECTS;
+    slug && !PROJECTS.some((p) => p.id === slug)
+      ? [...PROJECTS, project(slug, slug, PROJECTS.length + 1)]
+      : PROJECTS;
   const route = buildRoutes({ profile, projects }).find((candidate) => candidate.path === path);
   const graph = route ? route.toJsonLd(SITE) : siteGraph(profile, projects, SITE);
   return `<script type="application/ld+json">${serializeJsonLd(graph)}</script>`;
