@@ -6,7 +6,6 @@ const profile = {
   name: "Fixture Person",
   handle: "fixture",
   byline: "Test byline.",
-  tagline: "A fixture profile.",
   intro: "An intro paragraph.",
   sameAs: ["https://github.com/eshan06"],
   avatar: "https://github.com/eshan06.png",
@@ -20,9 +19,16 @@ describe("profileSchema", () => {
     expect(profileSchema.parse(profile)).toEqual(profile);
   });
 
+  it("accepts an affiliation", () => {
+    const withAffiliation = { ...profile, affiliation: "Fixture University" };
+    expect(profileSchema.parse(withAffiliation)).toEqual(withAffiliation);
+  });
+
   it.each([
     ["a missing name", { ...profile, name: undefined }],
     ["a blank byline", { ...profile, byline: "  " }],
+    ["a blank affiliation", { ...profile, affiliation: " " }],
+    ["a tagline, which the profile no longer has", { ...profile, tagline: "A fixture profile." }],
     ["a handle with capitals", { ...profile, handle: "Eshan06" }],
     ["no sameAs links", { ...profile, sameAs: [] }],
     ["a non-https link", { ...profile, sameAs: ["http://github.com/eshan06"] }],

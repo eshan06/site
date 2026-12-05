@@ -7,7 +7,6 @@ const profile: Profile = {
   name: "Fixture Person",
   handle: "fixture",
   byline: "Test byline.",
-  tagline: "A fixture profile.",
   intro: "An intro paragraph.",
   sameAs: ["https://github.com/eshan06"],
   avatar: "https://github.com/eshan06.png",
@@ -56,7 +55,7 @@ describe("buildRoutes", () => {
       projects: [project("alpha", { title: "Alpha", summary: "Does alpha things." })],
     });
 
-    expect([agent?.title, agent?.summary]).toEqual(["fixture", "A fixture profile."]);
+    expect([agent?.title, agent?.summary]).toEqual(["fixture", "Test byline."]);
     expect([human?.title, human?.summary]).toEqual(["Fixture Person", "Test byline."]);
     expect([alpha?.title, alpha?.summary]).toEqual(["Alpha", "Does alpha things."]);
   });
@@ -83,8 +82,6 @@ describe("buildRoutes", () => {
     expect(agent?.toMarkdown()).toBe(
       [
         "# fixture",
-        "",
-        "> A fixture profile.",
         "",
         "Fixture Person: Test byline.",
         "",
