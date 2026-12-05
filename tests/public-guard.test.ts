@@ -23,6 +23,7 @@ import {
   parseDenylist,
   type GuardOptions,
 } from "../src/lib/public-guard.ts";
+import { loadGuardOptions } from "../src/lib/public-guard-site.ts";
 import { readTextFiles } from "../src/lib/text-files.ts";
 
 const run = promisify(execFile);
@@ -180,12 +181,8 @@ describe("the real repository", () => {
   it("has clean content", async () => {
     const files = await readTextFiles(join(ROOT, "src/content"), ROOT);
     expect(files.length).toBeGreaterThan(0);
-    const json = JSON.parse(await readFile(join(ROOT, "scripts/public-denylist.json"), "utf8"));
-    const violations = findViolations(files, {
-      handle: "eshan06",
-      approvedRepos: new Set(),
-      denylist: parseDenylist(json),
-    });
+    // The real confirmed projects are the approved repositories, exactly as the guard reads them.
+    const violations = findViolations(files, await loadGuardOptions(ROOT));
     expect(formatViolations(violations)).toBe("");
   });
 });
@@ -195,7 +192,6 @@ describe("the real repository", () => {
 const PROFILE = `name: Fixture Person
 handle: eshan06
 byline: Test byline.
-tagline: A fixture profile.
 intro: This profile exists only to test the guard.
 sameAs:
   - https://github.com/eshan06
