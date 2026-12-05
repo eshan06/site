@@ -11,7 +11,7 @@ const { profile, route, experience, projects } = await getHumanHome();
 
 <HumanPage
   title={route.title}
-  handle={profile.handle}
+  siteName={profile.name}
   description={route.summary}
   twinPath={route.twinPath}
   jsonLd={route.toJsonLd(siteOrigin(Astro.site))}

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { answerFor, answerLines, normalizeCommand } from "../src/agent/commands.ts";
-import { replayScript } from "../src/agent/prompt.ts";
-import { agentHelp, buildAnswerTable, COMMANDS, FIRST_COMMAND } from "../src/lib/agent-answers.ts";
+import { answerFor, normalizeCommand } from "../src/agent/commands.ts";
+import { agentHelp, buildAnswerTable, COMMANDS } from "../src/lib/agent-answers.ts";
 import { llmsTxt, splitTwin, twinDocument } from "../src/lib/agent-files.ts";
 import { buildRoutes } from "../src/lib/route-table.ts";
 import { SITE, agentInput, defined, profile } from "./support/built-site.ts";
@@ -20,7 +19,6 @@ describe("buildAnswerTable", () => {
     expect(Object.keys(table).sort()).toEqual(
       ["cat llms.txt", "help", "human", "ls projects", "open alpha", "whoami"].sort(),
     );
-    expect(table[FIRST_COMMAND]).toBeDefined();
   });
 
   it("answers whoami with the same words as the home twin, linking it", () => {
@@ -48,10 +46,10 @@ describe("buildAnswerTable", () => {
   it("sums up llms.txt with its own H1 and H2 sections", () => {
     const llms = llmsTxt(agentInput());
     const sections = [...llms.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
-    expect(llms.startsWith("# fixture\n")).toBe(true);
+    expect(llms.startsWith("# Fixture Person\n")).toBe(true);
     expect(table["cat llms.txt"]).toBe(
       [
-        "# fixture",
+        "# Fixture Person",
         `Sections: ${sections.join(" · ")}`,
         `[/llms.txt](${SITE}/llms.txt) · [/llms-full.txt](${SITE}/llms-full.txt)`,
       ].join("\n\n"),
@@ -64,8 +62,8 @@ describe("buildAnswerTable", () => {
       `whoami · ls projects · open <slug> · cat llms.txt · human · help\n\n[/agent](${SITE}/agent) for details`,
     );
     for (const answer of Object.values(table)) {
-      for (const parts of answerLines(answer)) {
-        for (const part of parts) if (part.href) expect(part.href.startsWith(SITE)).toBe(true);
+      for (const [, href] of answer.matchAll(/\]\(([^()\s]+)\)/g)) {
+        expect(href?.startsWith(SITE), href).toBe(true);
       }
     }
   });
@@ -100,45 +98,5 @@ describe("commands", () => {
     for (const command of ["", "ls", "open", "open beta", "constructor", "__proto__", "toString"]) {
       expect(answerFor(table, command), command).toBeUndefined();
     }
-  });
-
-  it("glues each separator to the word before it, so no wrapped line starts with one", () => {
-    expect(answerLines("[a](https://s/a) · [b](https://s/b)\n\na · b · c")).toEqual([
-      [
-        { text: "a", href: "https://s/a" },
-        { text: "\u00a0· " },
-        { text: "b", href: "https://s/b" },
-      ],
-      [{ text: "a\u00a0· b\u00a0· c" }],
-    ]);
-  });
-
-  it("splits an answer into lines of text and links, dropping blank lines", () => {
-    expect(answerLines("# A\n\nsee [x \\[1\\]](https://s/x) and [y](https://s/y).\n")).toEqual([
-      [{ text: "# A" }],
-      [
-        { text: "see " },
-        { text: "x [1]", href: "https://s/x" },
-        { text: " and " },
-        { text: "y", href: "https://s/y" },
-        { text: "." },
-      ],
-    ]);
-  });
-});
-
-describe("replayScript", () => {
-  it("replays whoami, the projects, the first project, the index, then help", () => {
-    expect(replayScript(table)).toEqual([
-      "whoami",
-      "ls projects",
-      "open alpha",
-      "cat llms.txt",
-      "help",
-    ]);
-  });
-
-  it("skips commands the table does not answer", () => {
-    expect(replayScript({ whoami: "w", help: "h" })).toEqual(["whoami", "help"]);
   });
 });

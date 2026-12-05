@@ -101,11 +101,11 @@ describe("twinDocument", () => {
 
     expect(
       text.startsWith(
-        "---\ntitle: fixture\nurl: https://site.example/\nupdated: 2026-12-04\n---\n\n",
+        "---\ntitle: Fixture Person\nurl: https://site.example/\nupdated: 2026-12-04\n---\n\n",
       ),
     ).toBe(true);
     expect(text).toContain(
-      "\n\nIndex of this site: [llms.txt](https://site.example/llms.txt)\n\n# fixture\n",
+      "\n\nIndex of this site: [llms.txt](https://site.example/llms.txt)\n\n# Fixture Person\n",
     );
     expect(splitTwin(text)?.body).toBe(defined(home).toMarkdown());
   });
@@ -132,7 +132,7 @@ describe("llmsTxt", () => {
   it("lists the home twin, the projects, the profiles, and llms-full.txt", () => {
     expect(llmsTxt(input([project("old", "Old", 2), project("new", "New [beta]", 1)]))).toBe(
       [
-        "# fixture",
+        "# Fixture Person",
         "",
         "> Fixture Person: Test byline. This site is written for agents first; humans are welcome.",
         "",
@@ -211,7 +211,7 @@ describe("llmsFullTxt", () => {
     const text = llmsFullTxt(data);
     const [home, , alpha] = data.routes;
 
-    expect(text.startsWith("# fixture: full text\n\n> ")).toBe(true);
+    expect(text.startsWith("# Fixture Person: full text\n\n> ")).toBe(true);
     expect(text).toContain(
       `Source: <https://site.example/index.md>\n\n${defined(home).toMarkdown()}\n---\n\n`,
     );

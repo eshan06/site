@@ -1,4 +1,4 @@
-// Reads the page for the framing: the window, the header and prompt boxes, the layout mode,
+// Reads the page for the framing: the window, the header box, the layout mode,
 // and the glyph size the canvas measures. The only engine module besides index.ts that touches the DOM.
 import { cellHeight, fit, FONT_FAMILY, fontSize, STACKED_QUERY, type Fit } from "./frame.ts";
 
@@ -16,14 +16,13 @@ export interface Layout {
 
 /**
  * Sizes both canvases for the window (the glow at a quarter of the CSS size) and measures
- * where the render goes: the space the header and the prompt leave free.
+ * where the render goes: the space the header leaves free.
  */
 export function measureLayout(
   bg: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D,
   glow: HTMLCanvasElement,
   header: Element,
-  talk: Element,
 ): Layout {
   const w = innerWidth;
   const h = innerHeight;
@@ -39,16 +38,10 @@ export function measureLayout(
   ctx.font = font;
   ctx.textBaseline = "top";
   const cw = ctx.measureText("M").width;
-  return { w, h, font, cw, ch: cellHeight(fs), fit: measureFit(w, h, header, talk) };
+  return { w, h, font, cw, ch: cellHeight(fs), fit: measureFit(w, h, header) };
 }
 
-/** Where the render goes in a window of `w` by `h`: the space the header and the prompt leave free. */
-export function measureFit(w: number, h: number, header: Element, talk: Element): Fit {
-  return fit(
-    w,
-    h,
-    header.getBoundingClientRect(),
-    talk.getBoundingClientRect(),
-    matchMedia(STACKED_QUERY).matches,
-  );
+/** Where the render goes in a window of `w` by `h`: the space the header leaves free. */
+export function measureFit(w: number, h: number, header: Element): Fit {
+  return fit(w, h, header.getBoundingClientRect(), matchMedia(STACKED_QUERY).matches);
 }

@@ -139,7 +139,7 @@ test.describe("human view", () => {
     const response = await page.goto(`${SITE_URL}${MISSING}`);
     expect(response?.status()).toBe(404);
     await expect(page.locator("h1")).toHaveText("Not found");
-    await expect(page.getByRole("link", { name: "eshan06" })).toHaveAttribute("href", "/humans");
+    await expect(page.getByRole("link", { name: "Eshan Shah" })).toHaveAttribute("href", "/humans");
   });
 
   test("/humans lists confirmed projects only, from the content", async ({ page }) => {

@@ -113,12 +113,25 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
     const { dist } = await buildFixture("agent-view");
     const html = await readFile(join(dist, "index.html"), "utf8");
 
-    expect(html).toContain("<title>fixture</title>");
-    expect(html).toMatch(/<h1><span class="mk" aria-hidden="true"># <\/span>fixture<\/h1>/);
+    expect(html).toContain("<title>Fixture Person</title>");
+    expect(html).toMatch(/<h1><span class="mk" aria-hidden="true"># <\/span>Fixture Person<\/h1>/);
     expect(html).toContain('<p class="made">made for agents</p>');
-    expect(html).toMatch(
-      /read <a href="\/llms.txt">\/llms.txt<\/a>, or send <code>Accept: text\/markdown<\/code> to any URL/,
+    expect(html).toContain(
+      '<meta name="description" content="Fixture Person, made for agents. Test byline.">',
     );
+
+    // The files agents read, as bare links in the header: no instructions, no verbs.
+    const files = /<ul class="files" aria-label="Files for agents">([\s\S]*?)<\/ul>/.exec(
+      html,
+    )?.[1];
+    const paths = ["/llms.txt", "/llms-full.txt", "/index.md", "/sitemap.xml", "/robots.txt"];
+    expect(
+      files
+        ?.replace(/<[^>]+>/g, " ")
+        .trim()
+        .split(/\s+/),
+    ).toEqual(paths);
+    for (const path of paths) expect(files).toContain(`<a href="${path}">${path}</a>`);
     expect(html).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
     expect(html).toContain('<link rel="describedby" href="/llms.txt">');
 
@@ -133,50 +146,32 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
       "ItemList",
     ]);
 
-    // Focus order: render for humans, pause, /llms.txt, then the prompt.
+    // Focus order: render for humans, pause, then the files.
     const order = [
       '<a href="/humans">render for humans',
       '<button class="pause" type="button" aria-pressed="false">pause</button>',
       '<a href="/llms.txt">',
-      '<input id="cmd"',
     ].map((marker) => html.indexOf(marker));
     expect(order.every((index) => index > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
 
-    // The prompt and its quiet answer line, showing the replay's whoami from the answer table.
-    expect(html).toContain('<label for="cmd">POST /agent ›</label>');
-    expect(html).toContain('<div class="re" aria-live="off">');
-    expect(html).toContain('<p class="q"><span class="tag">replay</span> › whoami</p>');
-    expect(html).toContain("<p>Test byline.</p>");
-    expect(html).toContain('<a href="https://fixture.example/index.md">/index.md</a>');
-    // The answer line follows the prompt in the markup, so focus reaches its links after it.
-    expect(html.indexOf('<input id="cmd"')).toBeLessThan(html.indexOf('<div class="re"'));
-    // The whole answer table rides along for the replay, as JSON that cannot close its element.
-    const answers = /<script type="application\/json" id="answers">([^<]*)<\/script>/.exec(
-      html,
-    )?.[1];
-    const table = JSON.parse(answers ?? "{}") as Record<string, string>;
-    expect(Object.keys(table)).toEqual(
-      expect.arrayContaining(["whoami", "ls projects", "cat llms.txt", "human", "help"]),
-    );
-    expect(table["whoami"]).toContain("Test byline.");
+    // No prompt, no answer line, and no answer table: agents use POST /agent, listed in llms.txt.
+    for (const gone of ["<form", "<input", 'class="re"', 'id="answers"', "replay", "whoami"]) {
+      expect(html).not.toContain(gone);
+    }
 
     // The render engine draws on two canvases that assistive technology skips.
     expect(html).toContain('<canvas id="bg" aria-hidden="true"></canvas>');
     expect(html).toContain('<canvas id="glow" aria-hidden="true"></canvas>');
     expect(html).toMatch(/<script type="module" src="\/_astro\/[^"]+\.js"><\/script>/);
 
-    // Without JavaScript, a still frame of the knot stands in for the render, and links replace the prompt.
+    // Without JavaScript, a still frame of the knot stands in for the render.
     const noscripts = [...html.matchAll(/<noscript>([\s\S]*?)<\/noscript>/g)].map(
       (m) => m[1] ?? "",
     );
     const still = noscripts.find((block) => block.includes('class="still"')) ?? "";
     expect(still).toContain('<pre class="still" aria-hidden="true">');
     expect(still).toContain(stillFrame());
-    const links = noscripts.find((block) => block.includes('class="nojs"')) ?? "";
-    for (const href of ["/humans", "/llms.txt", "/index.md"]) {
-      expect(links).toContain(`href="${href}"`);
-    }
 
     // One HTML request: the styles are inline and no stylesheet is linked.
     expect(html).not.toMatch(/<link[^>]+rel="?stylesheet/i);

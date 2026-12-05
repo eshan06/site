@@ -108,7 +108,7 @@ export function llmsTxt({ routes, profile, site, experience = [] }: AgentFileInp
         ];
 
   return [
-    `# ${profile.handle}`,
+    `# ${profile.name}`,
     "",
     `> ${profile.name}: ${sentence(profile.byline)} This site is written for agents first; humans are welcome.`,
     "",
@@ -150,7 +150,7 @@ export function llmsFullTxt({ routes, profile, site }: AgentFileInput): string {
     (route) => `Source: <${absoluteUrl(site, route.twinPath)}>\n\n${route.toMarkdown()}`,
   );
   const text = [
-    `# ${profile.handle}: full text`,
+    `# ${profile.name}: full text`,
     "",
     "> Every page of this site as Markdown, in the order `/llms.txt` lists them.",
     "",

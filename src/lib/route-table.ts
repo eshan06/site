@@ -141,7 +141,7 @@ function homeMarkdown(
   });
 
   return [
-    `# ${profile.handle}`,
+    `# ${profile.name}`,
     "",
     `${profile.name}: ${profile.byline}`,
     "",
@@ -212,7 +212,7 @@ export function buildRoutes({ profile, projects, experience = [] }: RouteTableIn
     route({
       path: "/",
       kind: "agent-home",
-      title: profile.handle,
+      title: profile.name,
       summary: profile.byline,
       toMarkdown: home,
     }),

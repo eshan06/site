@@ -1,4 +1,4 @@
-// The agent view's pause toggle, which freezes the render and the prompt's replay.
+// The agent view's pause toggle, which freezes the render.
 
 /** The session storage key that keeps the pause toggle's state for the session. */
 export const PAUSE_KEY = "eshan06:paused";

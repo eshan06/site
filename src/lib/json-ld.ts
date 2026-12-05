@@ -81,7 +81,7 @@ export function websiteNode(profile: Profile, site: string): WebSite {
     "@type": "WebSite",
     "@id": websiteId(site),
     url: urlOf(site, "/"),
-    name: profile.handle,
+    name: profile.name,
     description: profile.byline,
     author: ref(personId(site)),
   };

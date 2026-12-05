@@ -1,13 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import { readPaused, writePaused, PAUSE_KEY } from "../src/agent/controls.ts";
-import { agentDescription } from "../src/lib/agent-view.ts";
+import { agentDescription, agentFiles } from "../src/lib/agent-view.ts";
 
 describe("agent view words", () => {
   it("describes the page for agents", () => {
-    expect(agentDescription({ handle: "fixture" })).toBe(
-      "fixture, made for agents. Read /llms.txt, or send Accept: text/markdown to any URL.",
+    expect(agentDescription({ name: "Fixture Person", byline: "Test byline." })).toBe(
+      "Fixture Person, made for agents. Test byline.",
     );
+  });
+
+  it("lists the files agents read, with the home page's twin", () => {
+    expect(agentFiles("/index.md")).toEqual([
+      "/llms.txt",
+      "/llms-full.txt",
+      "/index.md",
+      "/sitemap.xml",
+      "/robots.txt",
+    ]);
   });
 });
 
