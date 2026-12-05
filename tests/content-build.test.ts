@@ -81,7 +81,7 @@ describe("content build", () => {
   });
 
   it("builds the human view as plain HTML from the content", async () => {
-    const { dist } = await buildFixture("valid");
+    const { dist } = await buildFixture("human-view");
     const pages = ["humans.html", "projects/confirmed-project.html", "404.html"];
     const [humans, project, notFound] = await Promise.all(
       pages.map((page) => readFile(join(dist, page), "utf8")),
