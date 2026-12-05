@@ -4,7 +4,9 @@
 // Fixtures build email addresses and phone numbers from parts, and the denylist tests use a
 // made-up word, so no real contact detail or denylisted name is written in this repository.
 import { execFile } from "node:child_process";
+import { mkdtempSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -26,7 +28,7 @@ import { readTextFiles } from "../src/lib/text-files.ts";
 const run = promisify(execFile);
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const RUNS = fileURLToPath(new URL("./.runs/public-guard", import.meta.url));
+const RUNS = mkdtempSync(join(tmpdir(), "public-guard-"));
 const CHECK = join(ROOT, "scripts/check-public.ts");
 
 /** A made-up word standing in for a real denylisted name. */
