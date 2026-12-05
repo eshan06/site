@@ -1,0 +1,259 @@
+/*
+ * The agent view on `/` (approved prototype 05): text over a render on deep blue.
+ * The render's canvases stay empty until the engine lands; the sky gradient stands in behind them.
+ * Two layout modes: wide (header top left, prompt bottom left, render on the right) and
+ * stacked (render between the header and the prompt), switched by the same media query the
+ * engine uses to frame the render.
+ */
+:root {
+  color-scheme: dark;
+  --fg: #eef1ff;
+  --dim: #a3abc9;
+  --cy: #63e6ff;
+  --am: #ffb357;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* The render's centre; the engine overwrites both with the fitted position. */
+  --cx: 66%;
+  --cy-pos: 50%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #02030a;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  color: var(--fg);
+  font: 13px/1.55 var(--mono);
+}
+
+.sky {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--cx) var(--cy-pos),
+    #141d5e 0,
+    #0b1243 24%,
+    #050821 52%,
+    #02030a 82%
+  );
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#glow {
+  filter: blur(10px) saturate(1.35);
+  mix-blend-mode: screen;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.scan {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgb(2 3 10 / 20%) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgb(1 2 8 / 60%));
+}
+
+a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: rgb(99 230 255 / 60%);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: var(--cy);
+}
+
+code {
+  color: var(--cy);
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cy);
+  outline-offset: 3px;
+}
+
+/* The corner: "render for humans", then the pause toggle. */
+.corner {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+}
+
+.corner a,
+.corner button {
+  display: inline-flex;
+  align-items: center;
+  /* One character of space before the arrow: a flex row drops the space between its items. */
+  gap: 1ch;
+  min-height: 30px;
+  margin: 0;
+  padding: 6px 11px;
+  border: 1px solid #5d6894;
+  border-radius: 6px;
+  background: rgb(3 5 18 / 72%);
+  color: var(--fg);
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.corner a:hover,
+.corner button:hover,
+.corner button[aria-pressed="true"] {
+  border-color: var(--cy);
+  color: var(--cy);
+}
+
+main {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 26px 30px 28px;
+  pointer-events: none;
+  text-shadow:
+    0 0 10px #02030a,
+    0 0 2px #02030a;
+}
+
+main > * {
+  pointer-events: auto;
+}
+
+.id {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.id h1 {
+  margin: 0;
+  font: 800 clamp(40px, 4.4vw, 64px) / 1 var(--mono);
+  letter-spacing: -0.035em;
+}
+
+.id h1 .mk {
+  color: var(--cy);
+  font-weight: 400;
+}
+
+.id .made {
+  margin: 10px 0 0 2px;
+  color: var(--cy);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+
+.id .how {
+  max-width: 72ch;
+  margin: 6px 0 0 2px;
+  color: var(--dim);
+}
+
+.id .how code {
+  white-space: nowrap;
+}
+
+.talk {
+  width: min(440px, 100%);
+}
+
+.re {
+  min-height: 3.1em;
+  margin: 0 0 10px 2px;
+}
+
+.re .q {
+  color: var(--dim);
+}
+
+.re .a {
+  color: var(--cy);
+}
+
+.talk form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px solid rgb(99 230 255 / 30%);
+}
+
+.talk form:focus-within {
+  border-bottom-color: var(--cy);
+}
+
+.talk label {
+  color: var(--am);
+  white-space: nowrap;
+}
+
+.talk input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  caret-color: var(--cy);
+  text-shadow: inherit;
+}
+
+.talk input.ghost {
+  color: #c7cde8;
+}
+
+.talk input::placeholder {
+  color: #8890b3;
+}
+
+/* Without JavaScript nothing moves and nothing answers: links replace the prompt and pause. */
+html:not(.js) .talk,
+html:not(.js) .pause {
+  display: none;
+}
+
+.nojs {
+  margin: 0 0 0 2px;
+  color: var(--dim);
+}
+
+/* Stacked layout: the render sits between the header and the prompt. */
+@media (max-width: 760px), (max-aspect-ratio: 7/5) {
+  :root {
+    --cx: 50%;
+  }
+
+  main {
+    padding: 70px 18px 20px;
+  }
+
+  .talk {
+    width: 100%;
+  }
+}

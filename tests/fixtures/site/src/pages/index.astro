@@ -1,14 +1,6 @@
 ---
-import DiscoveryLinks from "../../../../../src/components/DiscoveryLinks.astro";
-import { twinPathFor } from "../../../../../src/lib/route-table.ts";
+// The real agent view, built against the fixture content.
+import AgentView from "../../../../../src/views/AgentView.astro";
 ---
 
-<html lang="en">
-  <head>
-    <title>fixture</title>
-    <DiscoveryLinks twinPath={twinPathFor("/")} />
-  </head>
-  <body>
-    <h1>fixture</h1>
-  </body>
-</html>
+<AgentView />

@@ -10,6 +10,8 @@ export default defineConfig({
   trailingSlash: "never",
   build: {
     format: "file",
+    // Inline every stylesheet: each page is one HTML request (see the budgets in lighthouserc.json).
+    inlineStylesheets: "always",
   },
   integrations: [placeholderGuard()],
 });
