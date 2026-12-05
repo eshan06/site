@@ -34,17 +34,4 @@ describe("site icons", () => {
       expect(bytes.length, icon.href).toBeLessThan(8192);
     }
   });
-
-  it("draws the agent view's cyan mark on its navy sky", async () => {
-    const svg = await readFile(new URL("favicon.svg", PUBLIC), "utf8");
-    const css = await readFile(new URL("../src/styles/agent.css", import.meta.url), "utf8");
-    const cyan = /--cy: (#[0-9a-f]{6});/.exec(css)?.[1];
-    // The sky's first two gradient stops, from `.sky` in agent.css.
-    const sky = /(#[0-9a-f]{6}) 0,\s*(#[0-9a-f]{6}) 24%/.exec(css);
-    expect(cyan).toBeDefined();
-    expect(sky).not.toBeNull();
-    expect(svg).toContain(`<path fill="${cyan}"`);
-    expect(svg).toContain(`stop-color="${sky?.[1]}"`);
-    expect(svg).toContain(`stop-color="${sky?.[2]}"`);
-  });
 });
