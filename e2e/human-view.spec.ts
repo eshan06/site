@@ -4,7 +4,9 @@ import { readdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { FIXTURE_PROJECT, FIXTURE_URL, SITE_DIST, SITE_URL } from "../scripts/check-servers.ts";
+import { checkServerUrls, FIXTURE_PROJECT, SITE_DIST } from "../scripts/check-servers.ts";
+
+const { siteUrl: SITE_URL, fixtureUrl: FIXTURE_URL } = checkServerUrls();
 
 const MISSING = "/no-such-page";
 

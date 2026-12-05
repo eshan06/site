@@ -2,7 +2,9 @@
 // Axe runs on `/` with every other built page in human-view.spec.ts.
 import { expect, test, type Page } from "@playwright/test";
 
-import { FIXTURE_URL, SITE_URL } from "../scripts/check-servers.ts";
+import { checkServerUrls } from "../scripts/check-servers.ts";
+
+const { siteUrl: SITE_URL, fixtureUrl: FIXTURE_URL } = checkServerUrls();
 
 const pages = [`${SITE_URL}/`, `${FIXTURE_URL}/`];
 
