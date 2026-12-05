@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import middleware, { config } from "../middleware.ts";
 import { headersFor } from "../scripts/agent-checks.ts";
-import { deploymentOrigin, smoke, type Fetch } from "../scripts/preview-smoke.ts";
-import { VERCEL_JSON, goodDist } from "./support/built-site.ts";
+import { MISSING_PAGE, deploymentOrigin, smoke, type Fetch } from "../scripts/preview-smoke.ts";
+import { SITE, VERCEL_JSON, goodDist } from "./support/built-site.ts";
 
 const ORIGIN = "https://preview.example";
 
@@ -13,26 +14,56 @@ const TYPES: Record<string, string> = {
   xml: "application/xml",
 };
 
+const MATCHER = new RegExp(`^${config.matcher}$`);
+
+/** The built file `cleanUrls` serves for a path. */
+function fileFor(pathname: string): string {
+  if (pathname === "/") return "index.html";
+  return /\.\w+$/.test(pathname) ? pathname.slice(1) : `${pathname.slice(1)}.html`;
+}
+
 /**
- * Serves a built site the way Vercel does: `cleanUrls` paths, a default Content-Type by
- * extension, then the `vercel.json` headers on top.
+ * Serves a built site the way Vercel does: the Routing Middleware on paths its matcher takes,
+ * `cleanUrls` paths, a default Content-Type by extension, the `vercel.json` headers on top, then
+ * the headers a middleware rewrite adds; a missing file gets `404.html` with status 404.
  */
-function vercel(files: Map<string, string>, vercelJson: unknown = VERCEL_JSON): Fetch {
-  return async (url) => {
-    const { pathname } = new URL(url);
-    const file =
-      pathname === "/"
-        ? "index.html"
-        : /\.\w+$/.test(pathname)
-          ? pathname.slice(1)
-          : `${pathname.slice(1)}.html`;
-    const text = files.get(file);
-    if (text === undefined) return new Response("not found", { status: 404 });
+function vercel(
+  files: Map<string, string>,
+  vercelJson: unknown = VERCEL_JSON,
+  { runMiddleware = true } = {},
+): Fetch {
+  return async (url, init) => {
+    let { pathname } = new URL(url);
+    const extra = new Headers();
+    if (runMiddleware && MATCHER.test(pathname)) {
+      const result = middleware(new Request(url, init));
+      const target = result.headers.get("x-middleware-rewrite");
+      if (target !== null) {
+        pathname = new URL(target).pathname;
+        for (const [key, value] of result.headers) {
+          if (!key.startsWith("x-middleware-")) extra.set(key, value);
+        }
+      }
+    }
+    const found = files.get(fileFor(pathname));
+    const file = found === undefined ? "404.html" : fileFor(pathname);
     const headers = new Headers({ "content-type": TYPES[file.split(".").at(-1) ?? ""] ?? "" });
     for (const [key, value] of headersFor(vercelJson, pathname)) headers.set(key, value);
-    return new Response(text, { headers });
+    for (const [key, value] of extra) headers.set(key, value);
+    return new Response(files.get(file) ?? "not found", {
+      status: found === undefined ? 404 : 200,
+      headers,
+    });
   };
 }
+
+beforeEach(() => {
+  vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", new URL(SITE).host);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("deploymentOrigin", () => {
   it("accepts a URL with or without a scheme", () => {
@@ -51,6 +82,55 @@ describe("smoke", () => {
     expect(lines).toContain("200 /llms.txt  content-type: text/plain; charset=utf-8  vary: ");
     expect(lines.some((line) => line.startsWith("200 /projects/alpha.md "))).toBe(true);
     expect(lines.some((line) => line.startsWith("200 /projects/alpha "))).toBe(true);
+    expect(lines).toContain(
+      "200 /humans (Accept: text/markdown)  content-type: text/markdown; charset=utf-8  vary: Accept",
+    );
+    expect(lines).toContain(
+      "200 /projects/alpha (Accept: text/markdown;q=0)  content-type: text/html; charset=utf-8  vary: Accept",
+    );
+    expect(lines).toContain(
+      `404 ${MISSING_PAGE} (Accept: text/markdown)  content-type: text/html; charset=utf-8  vary: Accept`,
+    );
+  });
+
+  it("fails a deployment where the middleware does not run", async () => {
+    const problems = await smoke(ORIGIN, vercel(goodDist(), VERCEL_JSON, { runMiddleware: false }));
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        "/ (Accept: text/markdown): Content-Type text/html; charset=utf-8, expected text/markdown; charset=utf-8.",
+        '/humans (Accept: text/markdown): Link lacks <https://site.example/humans>; rel="canonical".',
+        "/projects/alpha (Accept: text/markdown): body is not /projects/alpha.md.",
+      ]),
+    );
+    expect(problems).toHaveLength(9);
+  });
+
+  it("fails a canonical link that does not point at the production origin", async () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    expect(await smoke(ORIGIN, vercel(goodDist()))).toEqual([
+      '/ (Accept: text/markdown): Link lacks <https://site.example/>; rel="canonical".',
+      '/humans (Accept: text/markdown): Link lacks <https://site.example/humans>; rel="canonical".',
+      '/projects/alpha (Accept: text/markdown): Link lacks <https://site.example/projects/alpha>; rel="canonical".',
+    ]);
+  });
+
+  it("fails negotiation that ignores q=0 or rewrites twins and missing pages", async () => {
+    const real = vercel(goodDist());
+    /** Serves Markdown whenever the header names it, and appends `.md` to any path. */
+    const careless: Fetch = async (url, init) => {
+      if (!init?.headers?.["accept"]?.includes("text/markdown")) return real(url, init);
+      const { pathname } = new URL(url);
+      const twin = pathname === "/" || pathname === "/humans" ? "/index.md" : `${pathname}.md`;
+      return real(new URL(twin, url).href);
+    };
+    expect(await smoke(ORIGIN, careless)).toEqual(
+      expect.arrayContaining([
+        "/ (Accept: text/markdown;q=0): Content-Type text/markdown; charset=utf-8, expected text/html.",
+        "/index.md (Accept: text/markdown): status 404, expected 200.",
+        "/llms.txt (Accept: text/markdown): status 404, expected 200.",
+        `${MISSING_PAGE} (Accept: text/markdown): Content-Type text/markdown; charset=utf-8, expected text/html.`,
+      ]),
+    );
   });
 
   it("fails a deployment that ignores the vercel.json headers", async () => {

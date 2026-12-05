@@ -11,7 +11,7 @@ if (!url) {
 const origin = deploymentOrigin(url);
 const problems = await smoke(
   origin,
-  (target) => fetch(target, { redirect: "manual" }),
+  (target, init) => fetch(target, { ...init, redirect: "manual" }),
   (line) => console.log(line),
 );
 if (problems.length > 0) {

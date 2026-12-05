@@ -1,4 +1,4 @@
-# Post-deploy smoke test (A9): checks the headers a real Vercel deployment serves.
+# Post-deploy smoke test (A9): checks the headers and the Accept negotiation a real Vercel deployment serves.
 # Vercel sends a `vercel.deployment.success` repository_dispatch event after every successful
 # preview or production deployment. GitHub runs repository_dispatch workflows from the default
 # branch, so this workflow runs for every deployment once it is on main.

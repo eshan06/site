@@ -52,7 +52,10 @@ The graph always holds the owner as a `Person` (`/#person`) and the site as a `W
 The graph never carries an `email`, `telephone`, or `address` key.
 
 `vercel.json` sets the Markdown and plain text headers.
-`npm run check:agent` checks the built site, and the Preview smoke workflow checks the headers of every successful Vercel deployment.
+A request to a page URL that prefers Markdown in its `Accept` header gets the page's twin instead, through the Vercel Routing Middleware in `middleware.ts`.
+The twin comes with `Vary: Accept` and a `Link` to the page as its canonical URL, while `text/html` or `text/markdown;q=0` still gets HTML.
+The middleware never runs on a path with a dot, so twins, text files, and assets are served as they are.
+`npm run check:agent` checks the built site, and the Preview smoke workflow checks the headers and the negotiation of every successful Vercel deployment.
 
 ## Commands
 
@@ -70,7 +73,7 @@ The graph never carries an `email`, `telephone`, or `address` key.
 | `npm run check:agent`    | Check the agent files and JSON-LD in `dist/`.                    |
 | `npm run check:a11y`     | Run Playwright and axe-core on the built pages.                  |
 | `npm run check:perf`     | Run Lighthouse CI with the `/` and human-page budgets.           |
-| `npm run smoke -- <url>` | Check the headers a deployment serves.                           |
+| `npm run smoke -- <url>` | Check the headers and negotiation a deployment serves.           |
 
 Run `npm run build` before `check:public`, `check:agent`, `check:a11y`, or `check:perf`.
 The last two serve `dist/` the way Vercel does, next to the built fixture, whose content has a confirmed project page.
