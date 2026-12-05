@@ -5,7 +5,8 @@ Agents are the primary readers: the site publishes `llms.txt`, `llms-full.txt`, 
 Humans get a playful, distinctive view on top of the same content.
 
 `/` is the agent view: `# eshan06`, "made for agents", how to read the site, and an agent prompt, on deep blue.
-Without JavaScript it links `/humans`, `/llms.txt`, and `/index.md` in place of the prompt.
+Behind the text, the render engine in `src/engine/` draws a live torus knot in text characters; it holds still under reduced motion and while paused, and stops while the tab is hidden.
+Without JavaScript it links `/humans`, `/llms.txt`, and `/index.md` in place of the prompt, and shows a still frame of the knot rastered at build time.
 `/humans`, every `/projects/<slug>` page, and the 404 are the human view: plain black serif text on white in one column, with no JavaScript.
 
 It is a static [Astro](https://astro.build) site deployed on [Vercel](https://vercel.com).

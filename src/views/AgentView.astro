@@ -1,6 +1,6 @@
 ---
-// `/`, the agent view (approved prototype 05): everything but the moving render,
-// that is the header, the corner controls, and the agent prompt, which answers once `POST /agent` lands.
+// `/`, the agent view (approved prototype 05): the header, the corner controls, the agent prompt
+// (which answers once `POST /agent` lands), and the render engine drawing behind them.
 import DiscoveryLinks from "../components/DiscoveryLinks.astro";
 import { getProfile } from "../lib/human-pages.ts";
 import {
@@ -12,6 +12,7 @@ import {
   whoami,
 } from "../lib/agent-view.ts";
 import { getRoutes } from "../lib/routes.ts";
+import { stillFrame } from "../engine/still.ts";
 import "../styles/agent.css";
 
 const profile = await getProfile();
@@ -63,6 +64,10 @@ if (!route) throw new Error("The route table has no / route.");
         </p>
       </header>
 
+      <noscript>
+        <pre class="still" aria-hidden="true">{stillFrame()}</pre>
+      </noscript>
+
       <section class="talk" aria-label="Talk to the site">
         <p class="re" aria-live="off">
           <span class="q">› {FIRST_COMMAND}</span>
@@ -77,7 +82,7 @@ if (!route) throw new Error("The route table has no / route.");
 
       <noscript>
         <p class="nojs">
-          read <a href="/humans">/humans</a>, <a href="/llms.txt">/llms.txt</a>, or
+          read <a href="/humans">/humans</a>, <a href="/llms.txt">/llms.txt</a>, or{" "}
           <a href={route.twinPath}>{route.twinPath}</a>
         </p>
       </noscript>
@@ -85,11 +90,22 @@ if (!route) throw new Error("The route table has no / route.");
 
     <script>
       import { initPause, initPrompt } from "../agent/controls.ts";
+      import { startEngine, type Engine } from "../engine/index.ts";
 
+      const root = document.documentElement;
       const pause = document.querySelector<HTMLButtonElement>(".pause");
       const form = document.querySelector<HTMLFormElement>(".talk form");
-      if (pause) initPause(pause, document.documentElement);
+      const bg = document.querySelector<HTMLCanvasElement>("#bg");
+      const glow = document.querySelector<HTMLCanvasElement>("#glow");
+      const header = document.querySelector("header.id");
+      const talk = document.querySelector(".talk");
+
+      let engine: Engine | undefined;
+      if (pause) initPause(pause, root, (paused) => engine?.setPaused(paused));
       if (form) initPrompt(form);
+      if (bg && glow && header && talk) {
+        engine = startEngine({ bg, glow, header, talk, root }, root.hasAttribute("data-paused"));
+      }
     </script>
   </body>
 </html>

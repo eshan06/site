@@ -15,6 +15,21 @@ function focusedText(page: Page): Promise<string> {
   });
 }
 
+/** The render's canvas as an image, to tell whether it has moved. */
+function frame(page: Page): Promise<string> {
+  return page.evaluate(() => document.querySelector<HTMLCanvasElement>("#bg")?.toDataURL() ?? "");
+}
+
+/** Waits long enough for a running render to draw several new frames. */
+function frames(page: Page): Promise<void> {
+  return page.waitForTimeout(400);
+}
+
+/** Whether the browser asks for reduced motion (the "reduced motion" project). */
+function reducedMotion(page: Page): Promise<boolean> {
+  return page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
 /** How far the page scrolls sideways; 0 or less means no horizontal scroll. */
 function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(
@@ -93,6 +108,75 @@ for (const url of pages) {
       await expect(page.locator(".re .q")).toHaveText("› whoami");
     });
 
+    test("the render draws behind the text, at most at 2x device pixels", async ({ page }) => {
+      await page.goto(url);
+      await frames(page);
+      const canvas = await page.evaluate(() => {
+        const bg = document.querySelector<HTMLCanvasElement>("#bg");
+        const glow = document.querySelector<HTMLCanvasElement>("#glow");
+        const ctx = bg?.getContext("2d");
+        if (!bg || !glow || !ctx) return null;
+        const pixels = ctx.getImageData(0, 0, bg.width, bg.height).data;
+        let lit = 0;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) lit++;
+        return {
+          lit,
+          width: bg.width,
+          cssWidth: innerWidth,
+          glowWidth: glow.width,
+          hidden: [bg, glow].every((el) => el.getAttribute("aria-hidden") === "true"),
+        };
+      });
+      expect(canvas?.lit).toBeGreaterThan(1000);
+      expect(canvas?.width).toBeLessThanOrEqual(2 * (canvas?.cssWidth ?? 0));
+      // The glow is a quarter-resolution copy.
+      expect(canvas?.glowWidth).toBe(Math.ceil((canvas?.cssWidth ?? 0) / 4));
+      expect(canvas?.hidden).toBe(true);
+    });
+
+    test("the render moves, or shows one still frame under reduced motion", async ({ page }) => {
+      await page.goto(url);
+      await frames(page);
+      const before = await frame(page);
+      await frames(page);
+      if (await reducedMotion(page)) expect(await frame(page)).toBe(before);
+      else expect(await frame(page)).not.toBe(before);
+    });
+
+    test("pause freezes the render and play starts it again", async ({ page }) => {
+      await page.goto(url);
+      const pause = page.getByRole("button", { name: "pause" });
+      await pause.click();
+      await frames(page);
+      const paused = await frame(page);
+      await frames(page);
+      expect(await frame(page)).toBe(paused);
+
+      await pause.click();
+      await frames(page);
+      if (await reducedMotion(page)) expect(await frame(page)).toBe(paused);
+      else expect(await frame(page)).not.toBe(paused);
+    });
+
+    test("the render stops while the tab is hidden", async ({ page }) => {
+      await page.goto(url);
+      const setHidden = (hidden: boolean) =>
+        page.evaluate((value) => {
+          Object.defineProperty(document, "hidden", { configurable: true, get: () => value });
+          document.dispatchEvent(new Event("visibilitychange"));
+        }, hidden);
+      await setHidden(true);
+      await frames(page);
+      const hidden = await frame(page);
+      await frames(page);
+      expect(await frame(page)).toBe(hidden);
+
+      await setHidden(false);
+      await frames(page);
+      if (await reducedMotion(page)) expect(await frame(page)).toBe(hidden);
+      else expect(await frame(page)).not.toBe(hidden);
+    });
+
     test("wide layout: header top left, prompt bottom left", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(url);
@@ -156,10 +240,42 @@ for (const url of pages) {
       await expect(page.getByRole("button", { name: "pause" })).toBeHidden();
       const links = page.locator(".nojs a");
       await expect(links).toHaveText(["/humans", "/llms.txt", "/index.md"]);
+      await expect(page.locator(".nojs")).toHaveText("read /humans, /llms.txt, or /index.md");
       await expect(links.nth(0)).toHaveAttribute("href", "/humans");
       await expect(links.nth(1)).toHaveAttribute("href", "/llms.txt");
       await expect(links.nth(2)).toHaveAttribute("href", "/index.md");
       await expect(page.getByRole("link", { name: "render for humans" })).toBeVisible();
     });
+
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+      [320, 256],
+    ] as const) {
+      test(`a still frame of the knot stands in for the render at ${width}x${height}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await page.goto(url);
+        const still = page.locator("pre.still");
+        await expect(still).toBeVisible();
+        await expect(still).toHaveAttribute("aria-hidden", "true");
+        expect((await still.textContent())?.trim().length).toBeGreaterThan(400);
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+
+        // It never covers the words or the links.
+        const box = await still.boundingBox();
+        for (const selector of ["h1", ".made", ".how", ".nojs", ".corner"]) {
+          const other = await page.locator(selector).boundingBox();
+          if (!box || !other) throw new Error(`no box for ${selector}`);
+          const apart =
+            box.x + box.width <= other.x ||
+            other.x + other.width <= box.x ||
+            box.y + box.height <= other.y ||
+            other.y + other.height <= box.y;
+          expect(apart, `the still frame covers ${selector}`).toBe(true);
+        }
+      });
+    }
   });
 }

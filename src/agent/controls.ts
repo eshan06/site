@@ -1,5 +1,5 @@
-// The agent view's controls before the render engine and the real prompt land:
-// the pause toggle, and a prompt that does nothing yet.
+// The agent view's controls before the real prompt lands:
+// the pause toggle, which freezes the render, and a prompt that does nothing yet.
 
 /** The session storage key that keeps the pause toggle's state for the session. */
 export const PAUSE_KEY = "eshan06:paused";
@@ -32,13 +32,18 @@ function sessionStore(): Storage | undefined {
 
 /**
  * Wires the pause toggle: `aria-pressed` on the button and `data-paused` on `<html>`,
- * which the render engine reads, held for the session.
+ * held for the session. `onChange` hears every change, starting with the stored state.
  */
-export function initPause(button: HTMLButtonElement, root: HTMLElement): void {
+export function initPause(
+  button: HTMLButtonElement,
+  root: HTMLElement,
+  onChange?: (paused: boolean) => void,
+): void {
   const storage = sessionStore();
   const apply = (paused: boolean) => {
     button.setAttribute("aria-pressed", String(paused));
     root.toggleAttribute("data-paused", paused);
+    onChange?.(paused);
   };
   apply(readPaused(storage));
   button.addEventListener("click", () => {
