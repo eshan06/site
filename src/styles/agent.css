@@ -171,15 +171,11 @@ main > * {
   list-style: none;
 }
 
-/* Each link is a 24 px tall target (WCAG 2.5.8), also when the list wraps. */
-.id .files a {
+/* Plain text, not links: the files are for agents, who find them through the head tags. */
+.id .files li {
   display: inline-block;
   color: var(--dim);
   line-height: 24px;
-}
-
-.id .files a:hover {
-  color: var(--fg);
 }
 
 /* Without JavaScript nothing moves, so the pause toggle hides. */

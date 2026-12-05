@@ -55,9 +55,7 @@ if (!route) throw new Error("The route table has no / route.");
         <p class="made">{MADE_FOR}</p>
         <ul class="files" aria-label="Files for agents">
           {agentFiles(route.twinPath).map((path) => (
-            <li>
-              <a href={path}>{path}</a>
-            </li>
+            <li>{path}</li>
           ))}
         </ul>
       </header>
