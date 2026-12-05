@@ -4,6 +4,8 @@ Eshan's personal site, built agent-first.
 Agents are the primary readers: the site will publish `llms.txt`, `llms-full.txt`, a Markdown version of every page, and JSON-LD describing its owner as a schema.org `Person`.
 Humans get a playful, distinctive view on top of the same content.
 
+`/humans`, every `/projects/<slug>` page, and the 404 are the human view: plain black serif text on white in one column, with no JavaScript.
+
 It is a static [Astro](https://astro.build) site deployed on [Vercel](https://vercel.com).
 
 ## Run it
@@ -33,18 +35,25 @@ Once `profile.yaml` sets `launched: true`, a production build (`VERCEL_ENV=produ
 
 ## Commands
 
-| Command                | What it does                                                     |
-| ---------------------- | ---------------------------------------------------------------- |
-| `npm run dev`          | Start the local dev server.                                      |
-| `npm run build`        | Build the static site into `dist/`.                              |
-| `npm run preview`      | Serve the built site locally.                                    |
-| `npm run lint`         | Run ESLint and the Prettier check.                               |
-| `npm run format`       | Format every file with Prettier.                                 |
-| `npm run typecheck`    | Run `astro check` and `tsc --noEmit`.                            |
-| `npm test`             | Run the Vitest suite.                                            |
-| `npm run check:public` | Scan the content and the built site for the public content rule. |
+| Command                 | What it does                                                     |
+| ----------------------- | ---------------------------------------------------------------- |
+| `npm run dev`           | Start the local dev server.                                      |
+| `npm run build`         | Build the static site into `dist/`.                              |
+| `npm run preview`       | Serve the built site locally.                                    |
+| `npm run lint`          | Run ESLint and the Prettier check.                               |
+| `npm run format`        | Format every file with Prettier.                                 |
+| `npm run typecheck`     | Run `astro check` and `tsc --noEmit`.                            |
+| `npm test`              | Run the Vitest suite.                                            |
+| `npm run check:public`  | Scan the content and the built site for the public content rule. |
+| `npm run build:fixture` | Build the test fixture site in `tests/fixtures/site`.            |
+| `npm run check:a11y`    | Run Playwright and axe-core on the built pages.                  |
+| `npm run check:perf`    | Run Lighthouse CI with the human-page budget.                    |
 
-Pull requests run lint, typecheck, tests, the build, and `npm run check:public` in CI.
+Run `npm run build` before `check:public`, `check:a11y`, or `check:perf`.
+The last two serve `dist/` the way Vercel does, next to the built fixture, whose content has a confirmed project page.
+`npx playwright install chromium` installs the browser they use.
+
+Pull requests run lint, typecheck, tests, the build, `npm run check:public`, `npm run check:a11y`, and `npm run check:perf` in CI.
 See `AGENTS.md` for the public content rule every change must follow.
 
 ## Public content guard

@@ -1,0 +1,47 @@
+---
+// `/humans`: who this is, the projects, and the owner's links, as a plain text page.
+import HumanPage from "../layouts/HumanPage.astro";
+import { getHumanHome } from "../lib/human-pages.ts";
+import { linkLabel } from "../lib/human-view.ts";
+
+const { profile, route, projects } = await getHumanHome();
+---
+
+<HumanPage
+  title={route.title}
+  handle={profile.handle}
+  description={route.summary}
+  twinPath={route.twinPath}
+>
+  <h1>{profile.name}</h1>
+  <p class="grey">
+    {profile.handle} · {profile.byline}
+  </p>
+
+  <p>{profile.intro}</p>
+
+  <h2>Projects</h2>
+  {projects.length === 0 ? (
+    <p>No projects yet.</p>
+  ) : (
+    <ul class="plain">
+      {projects.map(({ route: project, entry }) => (
+        <li>
+          <a href={project.path}>{project.title}</a> <span class="grey">{entry.data.year}</span>
+          <br />
+          {project.summary}
+        </li>
+      ))}
+    </ul>
+  )}
+
+  <h2>Links</h2>
+  <p>
+    {profile.sameAs.map((url, index) => (
+      <>
+        {index > 0 && " · "}
+        <a href={url}>{linkLabel(url)}</a>
+      </>
+    ))}
+  </p>
+</HumanPage>

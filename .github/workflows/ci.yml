@@ -26,10 +26,13 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Install Chromium for the accessibility and performance checks
+        run: npx playwright install --with-deps chromium
+
       - name: Lint
         run: |
           npm run lint && npm run typecheck
 
       - name: Test
         run: |
-          npm test && npm run build && npm run check:public
+          npm test && npm run build && npm run check:public && npm run check:a11y && npm run check:perf
