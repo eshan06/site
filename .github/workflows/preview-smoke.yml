@@ -1,0 +1,43 @@
+# Post-deploy smoke test (A9): checks the headers a real Vercel deployment serves.
+# Vercel sends a `vercel.deployment.success` repository_dispatch event after every successful
+# preview or production deployment. GitHub runs repository_dispatch workflows from the default
+# branch, so this workflow runs for every deployment once it is on main.
+# Run it by hand on any deployment with "Run workflow" and its URL.
+name: Preview smoke
+
+on:
+  repository_dispatch:
+    types: ["vercel.deployment.success"]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Deployment URL, such as https://eshan06-git-branch.vercel.app
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Test each deployment with the smoke test from the commit it deployed.
+          ref: ${{ github.event.client_payload.git.sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Smoke test
+        env:
+          DEPLOYMENT_URL: ${{ github.event.client_payload.url || inputs.url }}
+          ENVIRONMENT: ${{ github.event.client_payload.environment || 'manual' }}
+        run: |
+          echo "Smoke testing the ${ENVIRONMENT} deployment at ${DEPLOYMENT_URL}"
+          npm run smoke -- "${DEPLOYMENT_URL}"

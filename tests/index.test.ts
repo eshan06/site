@@ -13,4 +13,12 @@ describe("placeholder home page", () => {
     expect(html).toContain("made for agents");
     expect(html).toContain("under construction");
   });
+
+  it("links its Markdown twin and llms.txt for agents", async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(IndexPage);
+
+    expect(html).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
+    expect(html).toContain('<link rel="describedby" href="/llms.txt">');
+  });
 });

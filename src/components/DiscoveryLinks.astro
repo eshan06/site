@@ -1,0 +1,13 @@
+---
+// Agent discovery links for a page's <head>: its Markdown twin and the covering llms.txt.
+// Every HTML page includes this; `npm run check:agent` (A1) fails a route without it.
+interface Props {
+  /** The page's Markdown twin, from the route table, such as `/index.md`. Pages that are not routes, such as the 404, have none. */
+  twinPath?: string | undefined;
+}
+
+const { twinPath } = Astro.props;
+---
+
+{twinPath && <link rel="alternate" type="text/markdown" href={twinPath} />}
+<link rel="describedby" href="/llms.txt" />

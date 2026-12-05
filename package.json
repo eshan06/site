@@ -18,7 +18,9 @@
     "check:public": "node scripts/check-public.ts",
     "build:fixture": "astro build --root tests/fixtures/site",
     "check:a11y": "npm run build:fixture && playwright test",
-    "check:perf": "npm run build:fixture && node scripts/check-perf.ts"
+    "check:perf": "npm run build:fixture && node scripts/check-perf.ts",
+    "check:agent": "node scripts/check-agent.ts",
+    "smoke": "node scripts/smoke.ts"
   },
   "dependencies": {
     "astro": "7.4.14",

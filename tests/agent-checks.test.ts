@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  distFileOf,
+  headersFor,
+  linkTags,
+  pagePathOf,
+  parseLlmsTxt,
+  runAgentChecks,
+  type CheckId,
+} from "../scripts/agent-checks.ts";
+import { SITE, VERCEL_JSON, defined, goodDist, page } from "./support/built-site.ts";
+
+function failures(files: Map<string, string>, vercelJson: unknown = VERCEL_JSON) {
+  const results = runAgentChecks({ files, vercelJson, site: SITE });
+  return Object.fromEntries(
+    [...results].map(([id, list]) => [id, list.map((f) => f.message)]),
+  ) as Record<CheckId, string[]>;
+}
+
+function only(files: Map<string, string>, check: CheckId, vercelJson?: unknown): string[] {
+  const all = failures(files, vercelJson);
+  for (const [id, list] of Object.entries(all)) {
+    if (id !== check) expect(list, `${id} should pass`).toEqual([]);
+  }
+  return all[check];
+}
+
+describe("path helpers", () => {
+  it("maps built files to URL paths and back", () => {
+    expect(pagePathOf("index.html")).toBe("/");
+    expect(pagePathOf("projects/alpha.html")).toBe("/projects/alpha");
+    expect(distFileOf("/")).toBe("index.html");
+    expect(distFileOf("/humans")).toBe("humans.html");
+    expect(distFileOf("/projects/alpha.md")).toBe("projects/alpha.md");
+    expect(distFileOf("/llms-full.txt")).toBe("llms-full.txt");
+  });
+
+  it("reads link tags with either quote style", () => {
+    expect(
+      linkTags(`<link rel='describedby' href="/llms.txt"><LINK REL="icon" href='/x'>`),
+    ).toEqual([
+      { rel: "describedby", href: "/llms.txt" },
+      { rel: "icon", href: "/x" },
+    ]);
+  });
+});
+
+describe("runAgentChecks", () => {
+  it("passes a site built from the route table", () => {
+    expect(failures(goodDist())).toEqual({ A1: [], A2: [], A3: [], A4: [], A7: [] });
+  });
+
+  it("passes while /humans has no page yet, because / still owns /index.md", () => {
+    const files = goodDist();
+    files.delete("humans.html");
+    expect(failures(files)).toEqual({ A1: [], A2: [], A3: [], A4: [], A7: [] });
+  });
+
+  describe("A1 route parity", () => {
+    it("fails a page without its twin", () => {
+      const files = goodDist();
+      files.set("projects/beta.html", page("/projects/beta.md"));
+      expect(failures(files).A1).toEqual([
+        "/projects/beta has no Markdown twin at /projects/beta.md.",
+      ]);
+    });
+
+    it("fails a twin without its page", () => {
+      const files = goodDist();
+      files.delete("projects/alpha.html");
+      expect(only(files, "A1")).toEqual(["/projects/alpha.md has no HTML page."]);
+    });
+
+    it("fails a page whose discovery links are missing or wrong", () => {
+      const files = goodDist();
+      files.set("humans.html", "<html><head><title>h</title></head></html>");
+      files.set("projects/alpha.html", page("/index.md"));
+      expect(only(files, "A1")).toEqual([
+        '/humans needs exactly one <link rel="alternate" type="text/markdown" href="/index.md">.',
+        '/humans needs exactly one <link rel="describedby" href="/llms.txt">.',
+        '/projects/alpha needs exactly one <link rel="alternate" type="text/markdown" href="/projects/alpha.md">.',
+      ]);
+    });
+
+    it("accepts absolute discovery links on the site's origin", () => {
+      const files = goodDist();
+      files.set(
+        "index.html",
+        page(`${SITE}/index.md`).replace('"/llms.txt"', `"${SITE}/llms.txt"`),
+      );
+      expect(failures(files).A1).toEqual([]);
+    });
+
+    it("fails a twin whose frontmatter is missing or points at another page", () => {
+      const files = goodDist();
+      files.set(
+        "index.md",
+        defined(files.get("index.md")).replace(`url: ${SITE}/`, `url: ${SITE}/projects/alpha`),
+      );
+      files.set("projects/alpha.md", "# Alpha\n");
+      expect(failures(files).A1).toEqual([
+        `/index.md frontmatter url ${SITE}/projects/alpha is not one of its pages (/, /humans).`,
+        "/projects/alpha.md does not start with frontmatter holding a title, then a back-link.",
+      ]);
+    });
+  });
+
+  describe("A2 llms.txt parses", () => {
+    it("fails when llms.txt is missing", () => {
+      const files = goodDist();
+      files.delete("llms.txt");
+      expect(failures(files).A2).toEqual(["dist/llms.txt is missing."]);
+    });
+
+    it.each([
+      ["no H1 first", "## Section\n- [a](https://a.example)\n", "The first line must be an H1"],
+      ["no blockquote", "# T\n\n## S\n\n- [a](https://a.example)\n", "A summary blockquote"],
+      ["a second H1", "# T\n\n> s\n\n# Again\n\n## S\n", "only the first line may be an H1"],
+      ["a bare list item", "# T\n\n> s\n\n## S\n\n- just text\n", "a list item must be"],
+      ["a relative link", "# T\n\n> s\n\n## S\n\n- [a](/a.md)\n", "is not an absolute URL"],
+      ["no sections", "# T\n\n> s\n\nNotes only.\n", "at least one H2 section"],
+    ])("rejects %s", (_, text, error) => {
+      expect(parseLlmsTxt(text).errors.join("\n")).toContain(error);
+    });
+
+    it("reads names, URLs, notes, and sections, and allows H3 notes", () => {
+      const { result, errors } = parseLlmsTxt(
+        "# T\n\n> One.\n> Two.\n\n### Notes\nText.\n\n## S\n\nSummary.\n\n- [a \\[b\\]](https://a.example/x.md): Notes here\n- [c](https://c.example)\n",
+      );
+      expect(errors).toEqual([]);
+      expect(result).toEqual({
+        title: "T",
+        summary: "One. Two.",
+        sections: ["S"],
+        links: [
+          { name: "a \\[b\\]", url: "https://a.example/x.md", notes: "Notes here", section: "S" },
+          { name: "c", url: "https://c.example", section: "S" },
+        ],
+      });
+    });
+  });
+
+  describe("A3 llms.txt links resolve", () => {
+    it("fails a link to a file the build did not write", () => {
+      const files = goodDist();
+      files.set("llms.txt", `${files.get("llms.txt")}\n## More\n\n- [Gone](${SITE}/gone.md)\n`);
+      expect(only(files, "A3")).toEqual([`${SITE}/gone.md has no file at dist/gone.md.`]);
+    });
+
+    it("fails a twin llms.txt does not link", () => {
+      const files = goodDist();
+      files.set("llms.txt", defined(files.get("llms.txt")).replace(/^- \[Alpha\].*\n/m, ""));
+      expect(only(files, "A3")).toEqual(["/projects/alpha.md is not linked from llms.txt."]);
+    });
+
+    it("ignores external links", () => {
+      const files = goodDist();
+      files.set(
+        "llms.txt",
+        `${files.get("llms.txt")}\n## More\n\n- [Ext](https://elsewhere.example/x.md)\n`,
+      );
+      expect(failures(files).A3).toEqual([]);
+    });
+  });
+
+  describe("A4 llms-full.txt completeness", () => {
+    it("fails when a twin's body is missing", () => {
+      const files = goodDist();
+      files.set("llms-full.txt", defined(files.get("llms-full.txt")).replace("Alpha body.", ""));
+      expect(only(files, "A4")).toEqual(["llms-full.txt lacks the body of /projects/alpha.md."]);
+    });
+
+    it("fails past 200 KB", () => {
+      const files = goodDist();
+      files.set("llms-full.txt", `${files.get("llms-full.txt")}${"x".repeat(205 * 1024)}`);
+      expect(only(files, "A4")).toEqual([expect.stringMatching(/over the 204800 byte budget/)]);
+    });
+  });
+
+  describe("A7 headers config", () => {
+    it("passes the real vercel.json", () => {
+      expect(failures(goodDist()).A7).toEqual([]);
+    });
+
+    it("fails when the .md and .txt rules are gone", () => {
+      const vercelJson = {
+        headers: [{ source: "/((?!.*\\.).*)", headers: [{ key: "Vary", value: "Accept" }] }],
+      };
+      const messages = only(goodDist(), "A7", vercelJson);
+      expect(messages).toContain(
+        "vercel.json must set content-type: text/markdown; charset=utf-8 on /index.md (it sets nothing).",
+      );
+      expect(messages).toContain(
+        "vercel.json must set content-type: text/plain; charset=utf-8 on /llms.txt (it sets nothing).",
+      );
+      expect(messages).toHaveLength(10);
+    });
+
+    it("reads sources as anchored patterns, so HTML paths do not get the .md headers", () => {
+      expect(headersFor(VERCEL_JSON, "/humans").get("content-type")).toBeUndefined();
+      expect(headersFor(VERCEL_JSON, "/humans").get("vary")).toBe("Accept");
+      expect(headersFor(VERCEL_JSON, "/index.md.html").get("content-type")).toBeUndefined();
+      expect(headersFor(VERCEL_JSON, "/robots.txt").size).toBe(0);
+    });
+  });
+});
