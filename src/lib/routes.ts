@@ -20,8 +20,11 @@ async function getProfile(): Promise<Profile> {
 }
 
 export async function getRoutes(): Promise<Route[]> {
-  const projects = await getCollection("projects");
-  return buildRoutes({ profile: await getProfile(), projects });
+  const [projects, experience] = await Promise.all([
+    getCollection("projects"),
+    getCollection("experience"),
+  ]);
+  return buildRoutes({ profile: await getProfile(), projects, experience });
 }
 
 /** The site origin from Astro's `site` config, which absolute links and JSON-LD `@id`s need. */
@@ -35,6 +38,7 @@ export async function getAgentFileInput(site: URL | undefined): Promise<AgentFil
   return {
     routes: await getRoutes(),
     profile: await getProfile(),
+    experience: await getCollection("experience"),
     site: siteOrigin(site),
   };
 }

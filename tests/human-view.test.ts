@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { documentTitle, linkLabel, projectMeta } from "../src/lib/human-view.ts";
+import { documentTitle, linkLabel, projectListMeta, projectMeta } from "../src/lib/human-view.ts";
 
 describe("linkLabel", () => {
   it("names well-known profile hosts", () => {
@@ -16,12 +16,26 @@ describe("linkLabel", () => {
 });
 
 describe("projectMeta", () => {
-  it("joins the year and tags", () => {
-    expect(projectMeta({ year: 2025, tags: ["cli", "rust"] })).toBe("2025 · cli · rust");
+  it("joins the role, the year, and the tags", () => {
+    expect(projectMeta({ role: "CTO", year: 2025, tags: ["cli", "rust"] })).toBe(
+      "CTO · 2025 · cli · rust",
+    );
   });
 
-  it("shows only the year when there are no tags", () => {
+  it("shows only the year when there is no role and there are no tags", () => {
     expect(projectMeta({ year: 2024, tags: [] })).toBe("2024");
+  });
+
+  it("leaves out a year the project does not have", () => {
+    expect(projectMeta({ tags: ["swift"] })).toBe("swift");
+  });
+});
+
+describe("projectListMeta", () => {
+  it("gives the role and the year, when known", () => {
+    expect(projectListMeta({ role: "CTO", year: 2026 })).toEqual(["CTO", "2026"]);
+    expect(projectListMeta({ year: 2026 })).toEqual(["2026"]);
+    expect(projectListMeta({})).toEqual([]);
   });
 });
 

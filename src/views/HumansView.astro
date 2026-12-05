@@ -1,11 +1,12 @@
 ---
-// `/humans`: who this is, the projects, and the owner's links, as a plain text page.
+// `/humans`: who this is, the work experience, the projects, and the owner's links, as a plain text page.
 import HumanPage from "../layouts/HumanPage.astro";
 import { getHumanHome } from "../lib/human-pages.ts";
-import { linkLabel } from "../lib/human-view.ts";
+import { linkLabel, projectListMeta } from "../lib/human-view.ts";
+import { experienceMeta } from "../lib/route-table.ts";
 import { siteOrigin } from "../lib/routes.ts";
 
-const { profile, route, projects } = await getHumanHome();
+const { profile, route, experience, projects } = await getHumanHome();
 ---
 
 <HumanPage
@@ -22,6 +23,26 @@ const { profile, route, projects } = await getHumanHome();
 
   <p>{profile.intro}</p>
 
+  {experience.length > 0 && (
+    <>
+      <h2>Experience</h2>
+      <ul class="plain">
+        {experience.map(({ data }) => (
+          <li>
+            {data.role}, {data.company}
+            <br />
+            <span class="grey">{experienceMeta(data)}</span>
+            <ul class="points">
+              {data.bullets.map((bullet) => (
+                <li>{bullet}</li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+
   <h2>Projects</h2>
   {projects.length === 0 ? (
     <p>No projects yet.</p>
@@ -29,7 +50,10 @@ const { profile, route, projects } = await getHumanHome();
     <ul class="plain">
       {projects.map(({ route: project, entry }) => (
         <li>
-          <a href={project.path}>{project.title}</a> <span class="grey">{entry.data.year}</span>
+          <a href={project.path}>{project.title}</a>
+          {projectListMeta(entry.data).length > 0 && (
+            <span class="grey"> {projectListMeta(entry.data).join(" · ")}</span>
+          )}
           <br />
           {project.summary}
         </li>

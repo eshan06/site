@@ -1,0 +1,10 @@
+# One fixture role, to test that the work experience reaches every surface.
+fixture-role:
+  company: Fixture Company
+  role: Fixture Role
+  start: "2025-05"
+  end: "2025-07"
+  location: Fixture City, NJ
+  bullets:
+    - Did one fixture thing.
+    - Did a second fixture thing.

@@ -4,12 +4,20 @@
 import { stringify } from "yaml";
 
 import type { Profile } from "./content-schemas.ts";
-import { linkText, type Route } from "./route-table.ts";
+import {
+  experiencePeriod,
+  linkText,
+  sortedExperience,
+  type ExperienceEntry,
+  type Route,
+} from "./route-table.ts";
 
 /** What every agent file needs: the route table, the profile, and the site origin. */
 export interface AgentFileInput {
   routes: readonly Route[];
   profile: Profile;
+  /** The owner's work experience, in any order; `llms.txt` lists it. */
+  experience?: readonly ExperienceEntry[] | undefined;
   /** The site origin, such as `https://eshan06.vercel.app`, with no trailing slash. */
   site: string;
 }
@@ -67,8 +75,23 @@ function profileLinkName(url: string): string {
   return `${hostname.replace(/^www\./, "")}${pathname}`.replace(/\/$/, "");
 }
 
+/** The work experience as `llms.txt` notes: one line per role, newest first. */
+function experienceNotes(experience: readonly ExperienceEntry[], homeUrl: string): string[] {
+  if (experience.length === 0) return [];
+  return [
+    "### Experience",
+    "",
+    ...sortedExperience(experience).map(
+      ({ data }) => `- ${data.role}, ${data.company}, ${data.location} (${experiencePeriod(data)})`,
+    ),
+    "",
+    `Each role's details are on the [home page](${homeUrl}).`,
+    "",
+  ];
+}
+
 /** `llms.txt`, written to the llmstxt.org v2.1 grammar. */
-export function llmsTxt({ routes, profile, site }: AgentFileInput): string {
+export function llmsTxt({ routes, profile, site, experience = [] }: AgentFileInput): string {
   const url = (path: string) => absoluteUrl(site, path);
   const home = routes.find((route) => route.kind === "agent-home");
   if (!home) throw new Error("The route table has no agent home route.");
@@ -78,7 +101,7 @@ export function llmsTxt({ routes, profile, site }: AgentFileInput): string {
     projects.length === 0
       ? ["No projects yet."]
       : [
-          `${projects.length} ${projects.length === 1 ? "project" : "projects"}, newest first.`,
+          `${projects.length} ${projects.length === 1 ? "project" : "projects"}.`,
           "",
           ...projects.map(
             (route) => `- [${linkText(route.title)}](${url(route.twinPath)}): ${route.summary}`,
@@ -98,9 +121,10 @@ export function llmsTxt({ routes, profile, site }: AgentFileInput): string {
     "",
     "Every HTML page embeds one schema.org JSON-LD graph: the Person who owns this site, the WebSite, and what the page is about.",
     "",
+    ...experienceNotes(experience, url(home.twinPath)),
     "## Start here",
     "",
-    `- [Home](${url(home.twinPath)}): Who this is, and the projects`,
+    `- [Home](${url(home.twinPath)}): Who this is, ${experience.length > 0 ? "work experience, " : ""}and the projects`,
     "",
     "## Projects",
     "",

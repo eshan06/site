@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
+import { parseLlmsTxt } from "../scripts/agent-checks.ts";
 import {
   AI_AGENTS,
   absoluteUrl,
@@ -14,7 +15,7 @@ import {
   type AgentFileInput,
 } from "../src/lib/agent-files.ts";
 import type { Profile } from "../src/lib/content-schemas.ts";
-import { buildRoutes, type ProjectEntry } from "../src/lib/route-table.ts";
+import { buildRoutes, type ExperienceEntry, type ProjectEntry } from "../src/lib/route-table.ts";
 
 const SITE = "https://site.example";
 
@@ -34,17 +35,47 @@ const profile: Profile = {
   launched: false,
 };
 
-function project(id: string, title: string, year: number): ProjectEntry {
+function project(id: string, title: string, order: number): ProjectEntry {
   return {
     id,
-    data: { title, summary: `About ${title}.`, year, tags: [], confirmed: true },
+    data: { title, summary: `About ${title}.`, order, year: 2025, tags: [], confirmed: true },
     body: `Body of ${title}.`,
   };
 }
 
-function input(projects: ProjectEntry[] = []): AgentFileInput {
-  return { routes: buildRoutes({ profile, projects }), profile, site: SITE };
+function input(projects: ProjectEntry[] = [], experience: ExperienceEntry[] = []): AgentFileInput {
+  return {
+    routes: buildRoutes({ profile, projects, experience }),
+    profile,
+    experience,
+    site: SITE,
+  };
 }
+
+const ROLES: ExperienceEntry[] = [
+  {
+    id: "older",
+    data: {
+      company: "Older Co",
+      role: "Researcher",
+      start: "2023-06",
+      end: "2023-08",
+      location: "Montclair, NJ",
+      bullets: ["Built a model."],
+    },
+  },
+  {
+    id: "newer",
+    data: {
+      company: "Newer Co",
+      role: "Intern",
+      start: "2026-05",
+      end: "2026-08",
+      location: "Seattle, WA",
+      bullets: ["Built a layout.", "Fixed a leak."],
+    },
+  },
+];
 
 describe("absoluteUrl", () => {
   it("joins a path to the origin, with or without a trailing slash", () => {
@@ -55,7 +86,7 @@ describe("absoluteUrl", () => {
 
 describe("twinRoutes", () => {
   it("keeps one route per twin, so / speaks for the /index.md that /humans shares", () => {
-    const routes = twinRoutes(input([project("alpha", "Alpha", 2025)]).routes);
+    const routes = twinRoutes(input([project("alpha", "Alpha", 1)]).routes);
     expect(routes.map((route) => [route.path, route.twinPath])).toEqual([
       ["/", "/index.md"],
       ["/projects/alpha", "/projects/alpha.md"],
@@ -82,7 +113,7 @@ describe("twinDocument", () => {
   it("quotes titles that YAML would misread", () => {
     const routes = buildRoutes({
       profile,
-      projects: [project("odd", "{{captain: title}}: yes", 2025)],
+      projects: [project("odd", "{{captain: title}}: yes", 1)],
     });
     const parts = splitTwin(twinDocument(defined(routes[2]), SITE, "2026-12-04"));
     expect(parse(defined(parts).frontmatter)).toEqual({
@@ -99,7 +130,7 @@ describe("twinDocument", () => {
 
 describe("llmsTxt", () => {
   it("lists the home twin, the projects, the profiles, and llms-full.txt", () => {
-    expect(llmsTxt(input([project("old", "Old", 2023), project("new", "New [beta]", 2025)]))).toBe(
+    expect(llmsTxt(input([project("old", "Old", 2), project("new", "New [beta]", 1)]))).toBe(
       [
         "# fixture",
         "",
@@ -119,7 +150,7 @@ describe("llmsTxt", () => {
         "",
         "## Projects",
         "",
-        "2 projects, newest first.",
+        "2 projects.",
         "",
         "- [New \\[beta\\]](https://site.example/projects/new.md): About New [beta].",
         "- [Old](https://site.example/projects/old.md): About Old.",
@@ -143,7 +174,30 @@ describe("llmsTxt", () => {
 
   it("says so when there are no projects, and counts one project in the singular", () => {
     expect(llmsTxt(input())).toContain("## Projects\n\nNo projects yet.\n\n## Talk to it");
-    expect(llmsTxt(input([project("one", "One", 2025)]))).toContain("1 project, newest first.");
+    expect(llmsTxt(input([project("one", "One", 1)]))).toContain("## Projects\n\n1 project.\n");
+  });
+
+  it("lists the work experience as notes, newest role first, before the first section", () => {
+    const text = llmsTxt(input([], ROLES));
+    expect(text).toContain(
+      [
+        "### Experience",
+        "",
+        "- Intern, Newer Co, Seattle, WA (May 2026 - August 2026)",
+        "- Researcher, Older Co, Montclair, NJ (June 2023 - August 2023)",
+        "",
+        "Each role's details are on the [home page](https://site.example/index.md).",
+        "",
+        "## Start here",
+        "",
+        "- [Home](https://site.example/index.md): Who this is, work experience, and the projects",
+      ].join("\n"),
+    );
+    expect(parseLlmsTxt(text).errors).toEqual([]);
+  });
+
+  it("leaves the experience notes out when there is no experience", () => {
+    expect(llmsTxt(input())).not.toContain("Experience");
   });
 
   it("does not double the period after a byline that already ends a sentence", () => {
@@ -154,7 +208,7 @@ describe("llmsTxt", () => {
 
 describe("llmsFullTxt", () => {
   it("holds every twin once, in order, each after its source URL", () => {
-    const data = input([project("alpha", "Alpha", 2025)]);
+    const data = input([project("alpha", "Alpha", 1)], ROLES);
     const text = llmsFullTxt(data);
     const [home, , alpha] = data.routes;
 
@@ -168,10 +222,13 @@ describe("llmsFullTxt", () => {
       ),
     ).toBe(true);
     expect(text.split("Source: ").length - 1).toBe(2);
+    expect(text).toContain(
+      "### Intern, Newer Co\n\nMay 2026 - August 2026 · Seattle, WA\n\n- Built a layout.\n- Fixed a leak.\n",
+    );
   });
 
   it("refuses to grow past the 200 KB budget", () => {
-    const huge = { ...project("huge", "Huge", 2025), body: "x".repeat(210 * 1024) };
+    const huge = { ...project("huge", "Huge", 1), body: "x".repeat(210 * 1024) };
     expect(() => llmsFullTxt(input([huge]))).toThrow(/byte budget/);
   });
 });
