@@ -8,6 +8,6 @@ import { placeholderGuard } from "../../../src/integrations/placeholder-guard.ts
 export default defineConfig({
   output: "static",
   trailingSlash: "never",
-  build: { format: "file" },
+  build: { format: "file", inlineStylesheets: "always" },
   integrations: [placeholderGuard()],
 });

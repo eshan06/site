@@ -1,0 +1,95 @@
+---
+// `/`, the agent view (approved prototype 05): everything but the moving render,
+// that is the header, the corner controls, and the agent prompt, which answers once `POST /agent` lands.
+import { getProfile } from "../lib/human-pages.ts";
+import {
+  agentDescription,
+  FIRST_COMMAND,
+  MADE_FOR,
+  PROMPT_LABEL,
+  PROMPT_PLACEHOLDER,
+  whoami,
+} from "../lib/agent-view.ts";
+import { getRoutes } from "../lib/routes.ts";
+import "../styles/agent.css";
+
+const profile = await getProfile();
+const route = (await getRoutes()).find((candidate) => candidate.kind === "agent-home");
+if (!route) throw new Error("The route table has no / route.");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>{route.title}</title>
+    <meta name="description" content={agentDescription(profile)} />
+    <link rel="alternate" type="text/markdown" href={route.twinPath} />
+    <link rel="describedby" href="/llms.txt" />
+    <!-- Runs before first paint, so the prompt and pause show without a layout shift. -->
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <canvas id="bg" aria-hidden="true"></canvas>
+    <canvas id="glow" aria-hidden="true"></canvas>
+    <div class="scan" aria-hidden="true"></div>
+
+    <nav class="corner" aria-label="View">
+      <a href="/humans">
+        render for humans <span aria-hidden="true">↗</span>
+      </a>
+      <button class="pause" type="button" aria-pressed="false">
+        pause
+      </button>
+    </nav>
+
+    <main>
+      <header class="id">
+        <h1>
+          <span class="mk" aria-hidden="true">
+            #{" "}
+          </span>
+          {route.title}
+        </h1>
+        <p class="made">{MADE_FOR}</p>
+        <p class="how">
+          read <a href="/llms.txt">/llms.txt</a>, or send <code>Accept: text/markdown</code> to any
+          URL
+        </p>
+      </header>
+
+      <section class="talk" aria-label="Talk to the site">
+        <p class="re" aria-live="off">
+          <span class="q">› {FIRST_COMMAND}</span>
+          <br />
+          <span class="a">{whoami(profile)}</span>
+        </p>
+        <form autocomplete="off">
+          <label for="cmd">{PROMPT_LABEL}</label>
+          <input id="cmd" name="cmd" spellcheck="false" placeholder={PROMPT_PLACEHOLDER} />
+        </form>
+      </section>
+
+      <noscript>
+        <p class="nojs">
+          read <a href="/humans">/humans</a>, <a href="/llms.txt">/llms.txt</a>, or
+          <a href={route.twinPath}>{route.twinPath}</a>
+        </p>
+      </noscript>
+    </main>
+
+    <script>
+      import { initPause, initPrompt } from "../agent/controls.ts";
+
+      const pause = document.querySelector<HTMLButtonElement>(".pause");
+      const form = document.querySelector<HTMLFormElement>(".talk form");
+      if (pause) initPause(pause, document.documentElement);
+      if (form) initPrompt(form);
+    </script>
+  </body>
+</html>

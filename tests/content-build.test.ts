@@ -102,6 +102,50 @@ describe("content build", () => {
     expect(notFound).toContain("<h1>Not found</h1>");
   });
 
+  it("builds the agent view on / from the content", async () => {
+    const { dist } = await buildFixture("agent-view");
+    const html = await readFile(join(dist, "index.html"), "utf8");
+
+    expect(html).toContain("<title>fixture</title>");
+    expect(html).toMatch(/<h1><span class="mk" aria-hidden="true"># <\/span>fixture<\/h1>/);
+    expect(html).toContain('<p class="made">made for agents</p>');
+    expect(html).toMatch(
+      /read <a href="\/llms.txt">\/llms.txt<\/a>, or send <code>Accept: text\/markdown<\/code> to any URL/,
+    );
+    expect(html).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
+    expect(html).toContain('<link rel="describedby" href="/llms.txt">');
+
+    // Focus order: render for humans, pause, /llms.txt, then the prompt.
+    const order = [
+      '<a href="/humans">render for humans',
+      '<button class="pause" type="button" aria-pressed="false">pause</button>',
+      '<a href="/llms.txt">',
+      '<input id="cmd"',
+    ].map((marker) => html.indexOf(marker));
+    expect(order.every((index) => index > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+
+    // The prompt and its quiet answer line, answering whoami from the profile.
+    expect(html).toContain('<label for="cmd">POST /agent ›</label>');
+    expect(html).toContain('<p class="re" aria-live="off">');
+    expect(html).toContain('<span class="q">› whoami</span>');
+    expect(html).toContain('<span class="a">fixture · Test byline.</span>');
+
+    // The render's canvases are empty and hidden until the engine lands.
+    expect(html).toContain('<canvas id="bg" aria-hidden="true"></canvas>');
+    expect(html).toContain('<canvas id="glow" aria-hidden="true"></canvas>');
+
+    // Without JavaScript, links replace the prompt.
+    const noscript = /<noscript>([\s\S]*?)<\/noscript>/.exec(html)?.[1] ?? "";
+    for (const href of ["/humans", "/llms.txt", "/index.md"]) {
+      expect(noscript).toContain(`href="${href}"`);
+    }
+
+    // One HTML request: the styles are inline and no stylesheet is linked.
+    expect(html).not.toMatch(/<link[^>]+rel="?stylesheet/i);
+    expect(html).toContain("<style>");
+  });
+
   it("fails on a profile missing a required field", async () => {
     const files = { "src/content/profile.yaml": PROFILE.replace(/^name: .*\n/m, "") };
     await expect(buildFixture("missing-field", { files })).rejects.toThrow(/profile[\s\S]*name/);
