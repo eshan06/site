@@ -27,8 +27,7 @@ function defined<T>(value: T | undefined): T {
 const profile: Profile = {
   name: "Fixture Person",
   handle: "fixture",
-  byline: "Test byline.",
-  tagline: "A fixture profile",
+  byline: "Test byline",
   intro: "An intro paragraph.",
   sameAs: ["https://github.com/eshan06", "https://www.linkedin.com/in/someone/"],
   avatar: "https://github.com/eshan06.png",
@@ -104,7 +103,9 @@ describe("llmsTxt", () => {
       [
         "# fixture",
         "",
-        "> A fixture profile. This site is written for agents first; humans are welcome.",
+        "> Fixture Person: Test byline. This site is written for agents first; humans are welcome.",
+        "",
+        "An intro paragraph.",
         "",
         "Every page has a Markdown twin: add `.md` to its URL (`/index.md` for the home page).",
         "",
@@ -137,9 +138,9 @@ describe("llmsTxt", () => {
     expect(llmsTxt(input([project("one", "One", 2025)]))).toContain("1 project, newest first.");
   });
 
-  it("does not double the period after a tagline that already ends a sentence", () => {
-    const text = llmsTxt({ ...input(), profile: { ...profile, tagline: "Hello!" } });
-    expect(text).toContain("> Hello! This site");
+  it("does not double the period after a byline that already ends a sentence", () => {
+    const text = llmsTxt({ ...input(), profile: { ...profile, byline: "Hello!" } });
+    expect(text).toContain("> Fixture Person: Hello! This site");
   });
 });
 

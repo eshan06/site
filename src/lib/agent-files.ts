@@ -88,7 +88,9 @@ export function llmsTxt({ routes, profile, site }: AgentFileInput): string {
   return [
     `# ${profile.handle}`,
     "",
-    `> ${sentence(profile.tagline)} This site is written for agents first; humans are welcome.`,
+    `> ${profile.name}: ${sentence(profile.byline)} This site is written for agents first; humans are welcome.`,
+    "",
+    sentence(profile.intro),
     "",
     "Every page has a Markdown twin: add `.md` to its URL (`/index.md` for the home page).",
     "",

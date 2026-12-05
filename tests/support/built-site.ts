@@ -29,7 +29,6 @@ const profile: Profile = {
   name: "Fixture Person",
   handle: "fixture",
   byline: "Test byline.",
-  tagline: "A fixture profile.",
   intro: "An intro paragraph.",
   sameAs: ["https://github.com/eshan06"],
   avatar: "https://github.com/eshan06.png",
