@@ -201,7 +201,7 @@ describe("smokeAgent", () => {
       });
     };
     expect(await smokeAgent(ORIGIN_, sloppy, undefined, "fixture")).toEqual([
-      "GET /agent: Cache-Control lacks s-maxage.",
+      'GET /agent: Cache-Control is "", expected public.',
       "GET /agent: the command list does not name whoami.",
       "POST /agent whoami: the answer does not name fixture.",
       "POST /agent whoami: the answer does not link /index.md.",
@@ -221,6 +221,29 @@ describe("smokeAgent", () => {
         : handleAgentRequest(new Request(url, init), agentEndpoint());
     expect(await smokeAgent(ORIGIN_, echo)).toEqual([
       "POST /agent unknown: the answer echoes the input.",
+    ]);
+  });
+
+  it("accepts the public Cache-Control Vercel sends after keeping s-maxage for its CDN", async () => {
+    // What the real preview answered: Vercel strips s-maxage from the client's copy.
+    const stripped: Fetch = async (url, init) => {
+      const response = await handleAgentRequest(new Request(url, init), agentEndpoint());
+      const headers = new Headers(response.headers);
+      if (init?.method === "GET") headers.set("cache-control", "public");
+      return new Response(await response.text(), { status: response.status, headers });
+    };
+    expect(await smokeAgent(ORIGIN_, stripped, undefined, "fixture")).toEqual([]);
+  });
+
+  it("fails a command list the CDN may not share", async () => {
+    const private_: Fetch = async (url, init) => {
+      const response = await handleAgentRequest(new Request(url, init), agentEndpoint());
+      const headers = new Headers(response.headers);
+      if (init?.method === "GET") headers.set("cache-control", "no-store");
+      return new Response(await response.text(), { status: response.status, headers });
+    };
+    expect(await smokeAgent(ORIGIN_, private_, undefined, "fixture")).toEqual([
+      'GET /agent: Cache-Control is "no-store", expected public.',
     ]);
   });
 

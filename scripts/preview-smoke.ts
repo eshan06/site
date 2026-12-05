@@ -145,8 +145,14 @@ export async function smokeAgent(
     }
     if (type !== MARKDOWN) problems.push(`${label}: Content-Type ${type}, expected ${MARKDOWN}.`);
     const body = await response.text();
-    if (init.method === "GET" && !/s-maxage=/.test(response.headers.get("cache-control") ?? "")) {
-      problems.push(`${label}: Cache-Control lacks s-maxage.`);
+    // Vercel's CDN keeps `s-maxage` for itself and sends clients `Cache-Control: public`,
+    // so a deployment shows the list is shared and cacheable, never `no-store`.
+    const cacheControl = (response.headers.get("cache-control") ?? "").toLowerCase();
+    if (
+      init.method === "GET" &&
+      (!/\bpublic\b/.test(cacheControl) || /no-store/.test(cacheControl))
+    ) {
+      problems.push(`${label}: Cache-Control is "${cacheControl}", expected public.`);
     }
     return body;
   };
