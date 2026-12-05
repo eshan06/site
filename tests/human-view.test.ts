@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+
+import { documentTitle, linkLabel, projectMeta } from "../src/lib/human-view.ts";
+
+describe("linkLabel", () => {
+  it("names well-known profile hosts", () => {
+    expect(linkLabel("https://github.com/eshan06")).toBe("GitHub");
+    expect(linkLabel("https://www.linkedin.com/in/someone")).toBe("LinkedIn");
+    expect(linkLabel("https://twitter.com/someone")).toBe("X");
+  });
+
+  it("shows any other link as its address without a trailing slash", () => {
+    expect(linkLabel("https://example.dev/")).toBe("example.dev");
+    expect(linkLabel("https://example.dev/notes/")).toBe("example.dev/notes");
+  });
+});
+
+describe("projectMeta", () => {
+  it("joins the year and tags", () => {
+    expect(projectMeta({ year: 2025, tags: ["cli", "rust"] })).toBe("2025 · cli · rust");
+  });
+
+  it("shows only the year when there are no tags", () => {
+    expect(projectMeta({ year: 2024, tags: [] })).toBe("2024");
+  });
+});
+
+describe("documentTitle", () => {
+  it("appends the handle", () => {
+    expect(documentTitle("Some Project", "eshan06")).toBe("Some Project · eshan06");
+  });
+
+  it("does not repeat the handle", () => {
+    expect(documentTitle("eshan06", "eshan06")).toBe("eshan06");
+  });
+});

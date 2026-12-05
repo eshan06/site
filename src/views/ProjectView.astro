@@ -1,0 +1,48 @@
+---
+// `/projects/<slug>`: one confirmed project, as a plain text page.
+import { render } from "astro:content";
+
+import HumanPage from "../layouts/HumanPage.astro";
+import { getProfile, type ProjectPage } from "../lib/human-pages.ts";
+import { projectMeta } from "../lib/human-view.ts";
+
+type Props = ProjectPage;
+
+const { route, entry } = Astro.props;
+const { data } = entry;
+const profile = await getProfile();
+const { Content } = await render(entry);
+const links = [
+  ...(data.repo ? [{ href: data.repo, label: "Source" }] : []),
+  ...(data.live ? [{ href: data.live, label: "Live" }] : []),
+];
+---
+
+<HumanPage
+  title={route.title}
+  handle={profile.handle}
+  description={route.summary}
+  twinPath={route.twinPath}
+  footLinks={[{ href: "/humans", label: "← all projects" }]}
+>
+  <h1>{route.title}</h1>
+  <p class="grey">{projectMeta(data)}</p>
+
+  <p>{route.summary}</p>
+
+  <Content />
+
+  {links.length > 0 && (
+    <>
+      <h2>Links</h2>
+      <p>
+        {links.map((link, index) => (
+          <>
+            {index > 0 && " · "}
+            <a href={link.href}>{link.label}</a>
+          </>
+        ))}
+      </p>
+    </>
+  )}
+</HumanPage>
