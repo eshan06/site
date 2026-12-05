@@ -1,7 +1,7 @@
 # site
 
 Eshan's personal site, built agent-first.
-Agents are the primary readers: the site will publish `llms.txt`, `llms-full.txt`, a Markdown version of every page, and JSON-LD describing its owner as a schema.org `Person`.
+Agents are the primary readers: the site publishes `llms.txt`, `llms-full.txt`, and a Markdown version of every page, and will add JSON-LD describing its owner as a schema.org `Person`.
 Humans get a playful, distinctive view on top of the same content.
 
 It is a static [Astro](https://astro.build) site deployed on [Vercel](https://vercel.com).
