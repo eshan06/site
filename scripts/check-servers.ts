@@ -18,6 +18,9 @@ export const FIXTURE_PROJECT = "/projects/confirmed-project";
 export const SITE_URL_ENV = "CHECK_SITE_URL";
 export const FIXTURE_URL_ENV = "CHECK_FIXTURE_URL";
 
+/** The environment variable that carries the run's own Playwright output directory. */
+export const OUTPUT_DIR_ENV = "CHECK_OUTPUT_DIR";
+
 /** The running servers of one check run and the address each one listens on. */
 export interface CheckServers {
   siteUrl: string;

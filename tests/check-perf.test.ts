@@ -11,7 +11,7 @@ const template = JSON.parse(readFileSync("lighthouserc.json", "utf8")) as Parame
 describe("check:perf config", () => {
   const site = "http://127.0.0.1:51234";
   const fixture = "http://127.0.0.1:51235";
-  const config = resolveConfig(template, site, fixture);
+  const config = resolveConfig(template, site, fixture, "/tmp/reports/run-1");
   const patterns = config.ci.assert.assertMatrix.map((e) => new RegExp(e.matchingUrlPattern));
 
   it("hard-codes no port: every URL names a server placeholder", () => {
@@ -28,6 +28,10 @@ describe("check:perf config", () => {
     for (const url of config.ci.collect.url) {
       expect(patterns.filter((p) => p.test(url)).length, url).toBe(1);
     }
+  });
+
+  it("writes reports to the run's own directory", () => {
+    expect(config.ci.upload.outputDir).toBe("/tmp/reports/run-1");
   });
 
   it("does not match another run's ports", () => {
