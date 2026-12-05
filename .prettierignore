@@ -3,4 +3,3 @@ dist/
 .vercel/
 package-lock.json
 tests/.runs/
-.claude/settings.local.json
