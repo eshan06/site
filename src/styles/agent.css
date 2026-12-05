@@ -1,6 +1,7 @@
 /*
  * The agent view on `/` (approved prototype 05): text over a render on deep blue.
- * The render's canvases stay empty until the engine lands; the sky gradient stands in behind them.
+ * The render engine (src/engine/) draws on the two canvases; without JavaScript a still frame,
+ * rastered at build time, stands in for it.
  * Two layout modes: wide (header top left, prompt bottom left, render on the right) and
  * stacked (render between the header and the prompt), switched by the same media query the
  * engine uses to frame the render.
@@ -243,6 +244,19 @@ html:not(.js) .pause {
   color: var(--dim);
 }
 
+/* The build-time still frame, where the render would be: one monochrome frame of the knot. */
+.still {
+  position: fixed;
+  top: var(--cy-pos);
+  left: var(--cx);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  color: #5390f3;
+  font: clamp(6px, min(2.4vh, 1.3vw), 22px) / 1.2 var(--mono);
+  pointer-events: none;
+  user-select: none;
+}
+
 /* Stacked layout: the render sits between the header and the prompt. */
 @media (max-width: 760px), (max-aspect-ratio: 7/5) {
   :root {
@@ -255,5 +269,13 @@ html:not(.js) .pause {
 
   .talk {
     width: 100%;
+  }
+
+  /* Stacked, the still frame sits in the flow between the header and the links, so it never covers them. */
+  .still {
+    position: static;
+    align-self: center;
+    transform: none;
+    font-size: min(2.3vw, 2.4vh, 12px);
   }
 }

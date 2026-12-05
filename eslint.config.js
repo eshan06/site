@@ -27,4 +27,10 @@ export default defineConfig(
       globals: { ...globals.node },
     },
   },
+  {
+    // The render engine's per-frame loops index typed arrays inside bounds they have just set up;
+    // `!` keeps those reads free of the extra branch a `?? 0` fallback would add to every sample.
+    files: ["src/engine/**/*.ts"],
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
 );

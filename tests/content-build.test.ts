@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { runAgentChecks } from "../scripts/agent-checks.ts";
+import { stillFrame } from "../src/engine/still.ts";
 
 const run = promisify(execFile);
 
@@ -148,14 +149,21 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
     expect(html).toContain('<span class="q">› whoami</span>');
     expect(html).toContain('<span class="a">fixture · Test byline.</span>');
 
-    // The render's canvases are empty and hidden until the engine lands.
+    // The render engine draws on two canvases that assistive technology skips.
     expect(html).toContain('<canvas id="bg" aria-hidden="true"></canvas>');
     expect(html).toContain('<canvas id="glow" aria-hidden="true"></canvas>');
+    expect(html).toMatch(/<script type="module" src="\/_astro\/[^"]+\.js"><\/script>/);
 
-    // Without JavaScript, links replace the prompt.
-    const noscript = /<noscript>([\s\S]*?)<\/noscript>/.exec(html)?.[1] ?? "";
+    // Without JavaScript, a still frame of the knot stands in for the render, and links replace the prompt.
+    const noscripts = [...html.matchAll(/<noscript>([\s\S]*?)<\/noscript>/g)].map(
+      (m) => m[1] ?? "",
+    );
+    const still = noscripts.find((block) => block.includes('class="still"')) ?? "";
+    expect(still).toContain('<pre class="still" aria-hidden="true">');
+    expect(still).toContain(stillFrame());
+    const links = noscripts.find((block) => block.includes('class="nojs"')) ?? "";
     for (const href of ["/humans", "/llms.txt", "/index.md"]) {
-      expect(noscript).toContain(`href="${href}"`);
+      expect(links).toContain(`href="${href}"`);
     }
 
     // One HTML request: the styles are inline and no stylesheet is linked.
