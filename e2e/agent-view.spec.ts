@@ -137,6 +137,22 @@ for (const url of pages) {
       await expect(page.locator(".re .a")).toHaveText("not found · try help");
     });
 
+    test("a non-Markdown platform error shows offline, not its body", async ({ page }) => {
+      await page.route("**/agent", (route) =>
+        route.fulfill({
+          status: 502,
+          contentType: "text/html",
+          body: "<html><body>Bad Gateway</body></html>",
+        }),
+      );
+      await page.goto(url);
+      const input = page.getByLabel("POST /agent ›");
+      await input.fill("help");
+      await input.press("Enter");
+      await expect(page.locator(".re .a")).toHaveText("offline · try again");
+      await expect(page.locator(".re .a")).not.toContainText("Bad Gateway");
+    });
+
     test("typing human goes to /humans without a request", async ({ page }) => {
       await page.goto(url);
       let requests = 0;
