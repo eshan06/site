@@ -61,7 +61,10 @@ afterAll(async () => {
   await rm(RUNS, { recursive: true, force: true });
 });
 
-describe("content build", () => {
+// Cold astro builds can take tens of seconds, far beyond the default 5 s test timeout.
+const BUILD_TIMEOUT_MS = 120_000;
+
+describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
   it("renders confirmed projects and never renders unconfirmed ones", async () => {
     const { dist } = await buildFixture("valid");
 
@@ -112,7 +115,7 @@ async function readDist(dist: string): Promise<Map<string, string>> {
   return files;
 }
 
-describe("agent files in a real build", () => {
+describe("agent files in a real build", { timeout: BUILD_TIMEOUT_MS }, () => {
   it("writes a twin for every page and llms files that pass check:agent", async () => {
     const { dist } = await buildFixture("agent-files");
     const files = await readDist(dist);
@@ -141,7 +144,7 @@ describe("agent files in a real build", () => {
   });
 });
 
-describe("placeholder guard in a real build", () => {
+describe("placeholder guard in a real build", { timeout: BUILD_TIMEOUT_MS }, () => {
   const profileWith = (launched: boolean, placeholder: boolean) => {
     const withFlag = PROFILE.replace(/^launched: .*$/m, `launched: ${launched}`);
     return placeholder
