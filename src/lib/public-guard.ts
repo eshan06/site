@@ -46,7 +46,10 @@ function repoLinkPattern(handle: string): RegExp {
 }
 
 function normalizeRepo(name: string): string {
-  return name.toLowerCase().replace(/\.git$/, "");
+  return name
+    .toLowerCase()
+    .replace(/[.-]+$/, "")
+    .replace(/\.git$/, "");
 }
 
 /** The repository name a `github.com/<handle>/<repo>` URL points at, or undefined. */
@@ -86,6 +89,12 @@ export function canonicalPhrase(phrase: string): string {
 }
 
 export function hashPhrase(phrase: string): string {
+  const count = words(phrase).length;
+  if (count > MAX_PHRASE_WORDS) {
+    throw new Error(
+      `a denylist phrase can have at most ${MAX_PHRASE_WORDS} words, this one has ${count}`,
+    );
+  }
   return createHash("sha256").update(canonicalPhrase(phrase)).digest("hex");
 }
 

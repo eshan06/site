@@ -17,6 +17,7 @@ import {
   findViolations,
   formatViolations,
   hashPhrase,
+  MAX_PHRASE_WORDS,
   parseDenylist,
   type GuardOptions,
 } from "../src/lib/public-guard.ts";
@@ -60,6 +61,11 @@ describe("repository links", () => {
   it("flags a link to any other repository of the owner, in any case", () => {
     expect(kinds("see https://github.com/eshan06/other-repo")).toEqual(["repo-link"]);
     expect(kinds("<a href='https://www.GitHub.com/ESHAN06/x'>")).toEqual(["repo-link"]);
+  });
+
+  it("reads an approved link at the end of a sentence as the repository", () => {
+    expect(kinds("Source: https://github.com/eshan06/approved-repo.")).toEqual([]);
+    expect(kinds("Source: https://github.com/eshan06/other-repo.")).toEqual(["repo-link"]);
   });
 
   it("leaves other accounts' repositories alone", () => {
@@ -283,6 +289,20 @@ describe("npm run check:public", () => {
     expect(output).toContain(expected);
     expect(output).not.toContain(FAKE_NAME);
     expect(code).toBe(1);
+  });
+
+  it("refuses to hash a phrase longer than the guard can match", async () => {
+    const tooLong = Array(MAX_PHRASE_WORDS + 1)
+      .fill("word")
+      .join(" ");
+    const failure = await run(process.execPath, [CHECK, "--hash", tooLong]).then(
+      () => undefined,
+      (error: { code?: number; stderr?: string }) => error,
+    );
+    expect(failure?.code).toBe(1);
+    expect(failure?.stderr).toContain("at most");
+    const { stdout } = await run(process.execPath, [CHECK, "--hash", FAKE_NAME]);
+    expect(stdout.trim()).toBe(FAKE_HASH);
   });
 
   it("fails when the site is not built", async () => {

@@ -76,7 +76,12 @@ const { values } = parseArgs({
 });
 
 if (values.hash !== undefined) {
-  console.log(hashPhrase(values.hash));
+  try {
+    console.log(hashPhrase(values.hash));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
 } else {
   const { ok, report } = await checkPublic(resolve(values.root ?? process.cwd()));
   if (ok) {
