@@ -98,11 +98,15 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
       expect(html?.match(/<script\b[^>]*>/gi)).toEqual(['<script type="application/ld+json">']);
       expect(html).toContain('<a href="/">render for agents');
       expect(html).toContain('<a href="/">← render for agents</a>');
+      // Agent files are named, never linked, in the body; agents find them through the head.
+      const body = html?.split("</head>")[1] ?? "";
+      expect(body).not.toMatch(/<a [^>]*href="[^"]*\.(md|txt|xml)"/);
     }
     expect(humans).toContain("<h1>Fixture Person</h1>");
     expect(humans).toContain('<a href="/projects/confirmed-project">Confirmed Project</a>');
     expect(humans).not.toContain("Draft Project");
     expect(humans).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
+    expect(humans).toContain("Also as Markdown: /index.md");
     expect(project).toContain("<h1>Confirmed Project</h1>");
     expect(project).toContain("Body of the confirmed fixture project.");
     expect(project).toContain('href="/projects/confirmed-project.md"');
@@ -120,7 +124,7 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
       '<meta name="description" content="Fixture Person, made for agents. Test byline.">',
     );
 
-    // The files agents read, as bare links in the header: no instructions, no verbs.
+    // The files agents read, named as plain text in the header (not links): no instructions, no verbs.
     const files = /<ul class="files" aria-label="Files for agents">([\s\S]*?)<\/ul>/.exec(
       html,
     )?.[1];
@@ -131,7 +135,8 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
         .trim()
         .split(/\s+/),
     ).toEqual(paths);
-    for (const path of paths) expect(files).toContain(`<a href="${path}">${path}</a>`);
+    for (const path of paths) expect(files).toContain(`<li>${path}</li>`);
+    expect(files).not.toContain("<a ");
     expect(html).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
     expect(html).toContain('<link rel="describedby" href="/llms.txt">');
 
@@ -146,11 +151,10 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
       "ItemList",
     ]);
 
-    // Focus order: render for humans, pause, then the files.
+    // Focus order: render for humans, then pause; the files are plain text, not focusable.
     const order = [
       '<a href="/humans">render for humans',
       '<button class="pause" type="button" aria-pressed="false">pause</button>',
-      '<a href="/llms.txt">',
     ].map((marker) => html.indexOf(marker));
     expect(order.every((index) => index > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

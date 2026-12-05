@@ -58,23 +58,23 @@ for (const url of pages) {
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).toHaveText(/^# \S.*$/);
       await expect(page.locator(".made")).toHaveText("made for agents");
-      const files = page.getByRole("list", { name: "Files for agents" }).getByRole("link");
-      await expect(files).toHaveText(FILES);
-      for (const [index, path] of FILES.entries()) {
-        await expect(files.nth(index)).toHaveAttribute("href", path);
-      }
+      const list = page.getByRole("list", { name: "Files for agents" });
+      await expect(list.getByRole("listitem")).toHaveText(FILES);
+      // Named, never linked: the files are for agents, who find them through the head tags.
+      await expect(list.getByRole("link")).toHaveCount(0);
       // No prompt, no answer line, no instructions.
       await expect(page.locator("form, input, .re, .how")).toHaveCount(0);
     });
 
-    test("focus goes render for humans, pause, then the files", async ({ page }) => {
+    test("focus goes render for humans, then pause, and skips the files", async ({ page }) => {
       await page.goto(url);
       const seen: string[] = [];
       for (let step = 0; step < 2 + FILES.length; step += 1) {
         await page.keyboard.press("Tab");
         seen.push(await focusedText(page));
       }
-      expect(seen).toEqual(["render for humans ↗", "pause", ...FILES]);
+      expect(seen.slice(0, 2)).toEqual(["render for humans ↗", "pause"]);
+      for (const path of FILES) expect(seen).not.toContain(path);
     });
 
     test("nothing types and nothing calls /agent while the render keeps its beat", async ({
@@ -254,11 +254,12 @@ for (const url of pages) {
   test.describe(`${name} without JavaScript`, () => {
     test.use({ javaScriptEnabled: false });
 
-    test("the files stay linked and the pause toggle hides", async ({ page }) => {
+    test("the files stay named and the pause toggle hides", async ({ page }) => {
       await page.goto(url);
       await expect(page.getByRole("button", { name: "pause" })).toBeHidden();
-      const files = page.getByRole("list", { name: "Files for agents" }).getByRole("link");
-      await expect(files).toHaveText(FILES);
+      const list = page.getByRole("list", { name: "Files for agents" });
+      await expect(list.getByRole("listitem")).toHaveText(FILES);
+      await expect(list.getByRole("link")).toHaveCount(0);
       await expect(page.getByRole("link", { name: "render for humans" })).toBeVisible();
     });
 

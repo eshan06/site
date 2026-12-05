@@ -178,7 +178,10 @@ test.describe("human view", () => {
     await expect(page.locator("h1")).toHaveText("Confirmed Project");
     await expect(page.locator("main > p.grey").first()).toHaveText("2025 · fixture");
     await expect(page.locator("main")).toContainText("Body of the confirmed fixture project.");
-    await expect(page.getByRole("link", { name: "/projects/confirmed-project.md" })).toBeVisible();
+    await expect(page.locator("main")).toContainText(
+      "Also as Markdown: /projects/confirmed-project.md",
+    );
+    await expect(page.getByRole("link", { name: "/projects/confirmed-project.md" })).toHaveCount(0);
   });
 
   test("a keyboard walks /humans to a project and back", async ({ page }) => {

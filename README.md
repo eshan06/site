@@ -4,7 +4,7 @@ Eshan's personal site, built agent-first.
 Agents are the primary readers: the site publishes `llms.txt`, `llms-full.txt`, a Markdown version of every page, and JSON-LD describing its owner as a schema.org `Person`.
 Humans get a playful, distinctive view on top of the same content.
 
-`/` is the agent view: `# Eshan Shah`, "made for agents", and the files agents read (`/llms.txt`, `/llms-full.txt`, `/index.md`, `/sitemap.xml`, `/robots.txt`) as plain links, on deep blue.
+`/` is the agent view: `# Eshan Shah`, "made for agents", and the files agents read (`/llms.txt`, `/llms-full.txt`, `/index.md`, `/sitemap.xml`, `/robots.txt`) as plain text, not links, on deep blue.
 Behind the text, the render engine in `src/engine/` draws a live torus knot in text characters, pulsing and swirling into the next knot on its own beat; it holds still under reduced motion and while paused, and stops while the tab is hidden.
 Without JavaScript the pause toggle hides and a still frame of the knot, rastered at build time, stands in for the render.
 `/humans`, every `/projects/<slug>` page, and the 404 are the human view: plain black serif text on white in one column, with no JavaScript.

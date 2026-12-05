@@ -18,7 +18,7 @@ interface Props {
   title: string;
   siteName: string;
   description: string;
-  /** The page's Markdown twin, linked in the head and the footer. */
+  /** The page's Markdown twin, linked in the head and named in the footer. */
   twinPath?: string | undefined;
   /** Links shown in the footer before "render for agents". */
   footLinks?: readonly FootLink[];
@@ -49,11 +49,7 @@ const { title, siteName, description, twinPath, footLinks = [], jsonLd } = Astro
     <main>
       <slot />
       <p class="grey foot">
-        {twinPath && (
-          <span>
-            Also as Markdown: <a href={twinPath}>{twinPath}</a>
-          </span>
-        )}
+        {twinPath && <span>Also as Markdown: {twinPath}</span>}
         {footLinks.map((link, i) => (
           <>
             {(twinPath || i > 0) && " "}
