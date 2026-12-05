@@ -1,7 +1,10 @@
 // The one route table every surface is built from: HTML pages, Markdown twins,
 // `llms.txt`, `llms-full.txt`, JSON-LD, and the `/agent` answers.
 // This module is pure so it can be unit tested; `routes.ts` feeds it the content collections.
+import type { Graph } from "schema-dts";
+
 import type { Profile, ProjectData } from "./content-schemas.ts";
+import { routeGraph } from "./json-ld.ts";
 
 export type RouteKind = "agent-home" | "human-home" | "project";
 
@@ -16,6 +19,8 @@ export interface Route {
   summary: string;
   /** The page's content as Markdown, the body of its twin. */
   toMarkdown(): string;
+  /** The page's schema.org JSON-LD graph. `site` is the origin, such as `https://eshan06.vercel.app`. */
+  toJsonLd(site: string): Graph;
 }
 
 /** A project entry as the content collection returns it. */
@@ -114,35 +119,42 @@ export function buildRoutes({ profile, projects }: RouteTableInput): Route[] {
   }
 
   const home = () => homeMarkdown(profile, published);
+  const route = (page: Omit<Route, "twinPath" | "toJsonLd">, project?: ProjectEntry): Route => ({
+    ...page,
+    twinPath: twinPathFor(page.path),
+    toJsonLd: (site) => routeGraph({ ...page, profile, projects: published, site, project }),
+  });
+
   const routes: Route[] = [
-    {
+    route({
       path: "/",
-      twinPath: twinPathFor("/"),
       kind: "agent-home",
       title: profile.handle,
       summary: profile.byline,
       toMarkdown: home,
-    },
-    {
+    }),
+    route({
       path: "/humans",
-      twinPath: twinPathFor("/humans"),
       kind: "human-home",
       title: profile.name,
       summary: profile.byline,
       toMarkdown: home,
-    },
+    }),
   ];
 
   for (const project of published) {
-    const path = `/projects/${project.id}`;
-    routes.push({
-      path,
-      twinPath: twinPathFor(path),
-      kind: "project",
-      title: project.data.title,
-      summary: project.data.summary,
-      toMarkdown: () => projectMarkdown(project),
-    });
+    routes.push(
+      route(
+        {
+          path: `/projects/${project.id}`,
+          kind: "project",
+          title: project.data.title,
+          summary: project.data.summary,
+          toMarkdown: () => projectMarkdown(project),
+        },
+        project,
+      ),
+    );
   }
 
   return routes;

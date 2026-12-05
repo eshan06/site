@@ -93,7 +93,8 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
     );
 
     for (const html of [humans, project, notFound]) {
-      expect(html).not.toMatch(/<script/i);
+      // The one script is the JSON-LD graph, which is data that browsers never run.
+      expect(html?.match(/<script\b[^>]*>/gi)).toEqual(['<script type="application/ld+json">']);
       expect(html).toContain('<a href="/">render for agents');
       expect(html).toContain('<a href="/">← render for agents</a>');
     }
@@ -169,7 +170,7 @@ describe("agent files in a real build", { timeout: BUILD_TIMEOUT_MS }, () => {
       await readFile(fileURLToPath(new URL("../vercel.json", import.meta.url)), "utf8"),
     ) as unknown;
     const results = runAgentChecks({ files, vercelJson, site: "https://fixture.example" });
-    expect(Object.fromEntries(results)).toEqual({ A1: [], A2: [], A3: [], A4: [], A7: [] });
+    expect(Object.fromEntries(results)).toEqual({ A1: [], A2: [], A3: [], A4: [], A5: [], A7: [] });
   });
 });
 

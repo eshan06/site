@@ -2,14 +2,17 @@
 // The 404 page, in the human view's plain text style.
 import HumanPage from "../layouts/HumanPage.astro";
 import { getProfile } from "../lib/human-pages.ts";
+import { getSiteJsonLd } from "../lib/routes.ts";
 
 const profile = await getProfile();
+const jsonLd = await getSiteJsonLd(Astro.site);
 ---
 
 <HumanPage
   title="Not found"
   handle={profile.handle}
   description="There is no page at this address."
+  jsonLd={jsonLd}
 >
   <h1>Not found</h1>
   <p class="grey">404</p>

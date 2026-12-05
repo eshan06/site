@@ -1,8 +1,11 @@
 ---
 import DiscoveryLinks from "../components/DiscoveryLinks.astro";
+import JsonLd from "../components/JsonLd.astro";
 import { twinPathFor } from "../lib/route-table.ts";
+import { getRouteJsonLd } from "../lib/routes.ts";
 
 const title = "eshan06";
+const jsonLd = await getRouteJsonLd("/", Astro.site);
 ---
 
 <!doctype html>
@@ -13,6 +16,7 @@ const title = "eshan06";
     <meta name="description" content="eshan06, a personal site made for agents." />
     <title>{title}</title>
     <DiscoveryLinks twinPath={twinPathFor("/")} />
+    <JsonLd graph={jsonLd} />
   </head>
   <body>
     <main>

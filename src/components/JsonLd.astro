@@ -1,0 +1,16 @@
+---
+// The page's one schema.org JSON-LD graph, from the route table.
+// Every HTML page includes this; `npm run check:agent` (A5) validates it.
+// It is data, not JavaScript: browsers never run an `application/ld+json` script.
+import type { Graph } from "schema-dts";
+
+import { serializeJsonLd } from "../lib/json-ld.ts";
+
+interface Props {
+  graph: Graph;
+}
+
+const { graph } = Astro.props;
+---
+
+<script type="application/ld+json" is:inline set:html={serializeJsonLd(graph)} />

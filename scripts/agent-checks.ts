@@ -1,11 +1,12 @@
-// The `check:agent` checks (A1 to A4 and A7), run on the built site in `dist/`.
+// The `check:agent` checks (A1 to A5 and A7), run on the built site in `dist/`.
 // This module is pure: `check-agent.ts` reads the files and prints the results.
 import { parse } from "yaml";
 
 import { LLMS_FULL_MAX_BYTES, splitTwin } from "../src/lib/agent-files.ts";
+import { FORBIDDEN_KEYS, personId, projectId, websiteId } from "../src/lib/json-ld.ts";
 import { twinPathFor } from "../src/lib/route-table.ts";
 
-export type CheckId = "A1" | "A2" | "A3" | "A4" | "A7";
+export type CheckId = "A1" | "A2" | "A3" | "A4" | "A5" | "A7";
 
 export interface Failure {
   check: CheckId;
@@ -26,6 +27,7 @@ export const CHECK_NAMES: Record<CheckId, string> = {
   A2: "llms.txt parses",
   A3: "llms.txt links resolve",
   A4: "llms-full.txt completeness",
+  A5: "JSON-LD",
   A7: "Headers config",
 };
 
@@ -260,6 +262,157 @@ function checkLlmsFull({ files }: CheckInput): Failure[] {
   return failures;
 }
 
+// ---------------------------------------------------------------- A5
+
+type JsonObject = Record<string, unknown>;
+
+function isObject(value: unknown): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The text of every `<script type="application/ld+json">` element in an HTML document. */
+export function jsonLdScripts(html: string): string[] {
+  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+    .filter(([, attrs = ""]) => /\btype\s*=\s*(["']?)application\/ld\+json\1/i.test(attrs))
+    .map(([, , text = ""]) => text);
+}
+
+/** Every object anywhere in a JSON value, including the value itself. */
+function objectsIn(value: unknown): JsonObject[] {
+  if (Array.isArray(value)) return value.flatMap(objectsIn);
+  if (!isObject(value)) return [];
+  return [value, ...Object.values(value).flatMap(objectsIn)];
+}
+
+function types(node: JsonObject): string[] {
+  const type = node["@type"];
+  return (Array.isArray(type) ? type : [type]).filter((t): t is string => typeof t === "string");
+}
+
+/** The `@id` a property points to, when it is a reference such as `{ "@id": "..." }`. */
+function refId(value: unknown): string | undefined {
+  return isObject(value) && typeof value["@id"] === "string" ? value["@id"] : undefined;
+}
+
+/**
+ * Problems with one page's JSON-LD. `path` is the page's URL path, or undefined for a page that is
+ * not a route, such as the 404; `where` names the page in messages.
+ */
+export function jsonLdProblems(
+  html: string,
+  path: string | undefined,
+  site: string,
+  where = path ?? "this page",
+): string[] {
+  const scripts = jsonLdScripts(html);
+  if (scripts.length !== 1) {
+    return [`${where} has ${scripts.length} JSON-LD scripts; it needs exactly one graph.`];
+  }
+
+  let doc: unknown;
+  try {
+    doc = JSON.parse(scripts[0] ?? "");
+  } catch (error) {
+    return [`${where} JSON-LD is not valid JSON: ${(error as Error).message}`];
+  }
+  if (!isObject(doc) || doc["@context"] !== "https://schema.org" || !Array.isArray(doc["@graph"])) {
+    return [`${where} JSON-LD must be one { "@context": "https://schema.org", "@graph": [...] }.`];
+  }
+
+  const problems: string[] = [];
+  const nodes = doc["@graph"];
+  const ids = new Set<string>();
+  for (const node of nodes) {
+    const id = isObject(node) ? node["@id"] : undefined;
+    if (!isObject(node) || typeof id !== "string" || types(node).length === 0) {
+      problems.push(`${where} JSON-LD has a graph node without an @id and an @type.`);
+      continue;
+    }
+    if (ids.has(id)) problems.push(`${where} JSON-LD defines ${id} twice.`);
+    ids.add(id);
+  }
+
+  const unresolved = new Set<string>();
+  for (const object of objectsIn(nodes)) {
+    for (const key of Object.keys(object)) {
+      if (FORBIDDEN_KEYS.includes(key)) {
+        problems.push(
+          `${where} JSON-LD has a "${key}" key; the site publishes no contact details.`,
+        );
+      }
+    }
+    const id = object["@id"];
+    if (Object.keys(object).length === 1 && typeof id === "string" && !ids.has(id)) {
+      unresolved.add(id);
+    }
+  }
+  for (const id of unresolved) {
+    problems.push(`${where} JSON-LD refers to ${id}, which no node in its graph defines.`);
+  }
+
+  const byId = (id: string) => nodes.find((node) => isObject(node) && node["@id"] === id);
+  const person = byId(personId(site));
+  if (!isObject(person) || !types(person).includes("Person")) {
+    problems.push(`${where} JSON-LD lacks the Person ${personId(site)}.`);
+  } else {
+    for (const key of ["name", "url"]) {
+      if (typeof person[key] !== "string" || person[key] === "") {
+        problems.push(`${where} JSON-LD Person lacks ${key}.`);
+      }
+    }
+    const sameAs = person["sameAs"];
+    if (
+      !Array.isArray(sameAs) ||
+      sameAs.length === 0 ||
+      !sameAs.every((url) => typeof url === "string" && /^https:\/\//.test(url))
+    ) {
+      problems.push(`${where} JSON-LD Person needs sameAs: a list of https profile URLs.`);
+    }
+  }
+
+  const website = byId(websiteId(site));
+  if (!isObject(website) || !types(website).includes("WebSite")) {
+    problems.push(`${where} JSON-LD lacks the WebSite ${websiteId(site)}.`);
+  } else if (refId(website["author"]) !== personId(site)) {
+    problems.push(`${where} JSON-LD WebSite author must be ${personId(site)}.`);
+  }
+
+  if (path === "/" || path === "/humans") {
+    const url = new URL(path, `${site}/`).href;
+    const page = nodes.find((node) => isObject(node) && types(node).includes("ProfilePage"));
+    if (!isObject(page)) {
+      problems.push(`${where} JSON-LD lacks a ProfilePage.`);
+    } else {
+      if (page["url"] !== url) problems.push(`${where} JSON-LD ProfilePage url must be ${url}.`);
+      if (refId(page["mainEntity"]) !== personId(site)) {
+        problems.push(`${where} JSON-LD ProfilePage mainEntity must be ${personId(site)}.`);
+      }
+    }
+  } else if (path?.startsWith("/projects/")) {
+    const code = byId(projectId(site, path));
+    if (!isObject(code) || !types(code).includes("SoftwareSourceCode")) {
+      problems.push(`${where} JSON-LD lacks the SoftwareSourceCode ${projectId(site, path)}.`);
+    } else if (refId(code["author"]) !== personId(site)) {
+      problems.push(`${where} JSON-LD SoftwareSourceCode author must be ${personId(site)}.`);
+    }
+  }
+  return problems;
+}
+
+function checkJsonLd({ files, site }: CheckInput): Failure[] {
+  return [...files.keys()]
+    .filter((file) => file.endsWith(".html"))
+    .flatMap((file) =>
+      jsonLdProblems(
+        files.get(file) ?? "",
+        NON_ROUTE_PAGES.has(file) ? undefined : pagePathOf(file),
+        site,
+        `/${file}`,
+      ),
+    )
+    .map((message) => ({ check: "A5", message }));
+}
+
 // ---------------------------------------------------------------- A7
 
 interface HeaderRule {
@@ -328,6 +481,7 @@ const CHECKS: Record<CheckId, (input: CheckInput) => Failure[]> = {
   A2: checkLlmsTxtParses,
   A3: checkLlmsTxtLinks,
   A4: checkLlmsFull,
+  A5: checkJsonLd,
   A7: checkHeadersConfig,
 };
 
