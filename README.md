@@ -84,6 +84,7 @@ The middleware never runs on a path with a dot, so twins, text files, and assets
 
 Run `npm run build` before `check:public`, `check:agent`, `check:a11y`, or `check:perf`.
 The last two serve `dist/` the way Vercel does, next to the built fixture, whose content has a confirmed project page.
+They bind free ports and write to their own temporary output directories, so two runs can overlap.
 `npx playwright install chromium` installs the browser they use.
 
 Pull requests run lint, typecheck, tests, the build, `npm run check:public`, `npm run check:agent`, `npm run check:a11y`, and `npm run check:perf` in CI.
