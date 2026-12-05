@@ -2,12 +2,12 @@
   "ci": {
     "collect": {
       "url": [
-        "http://127.0.0.1:4400/",
-        "http://127.0.0.1:4400/humans",
-        "http://127.0.0.1:4400/404",
-        "http://127.0.0.1:4401/humans",
-        "http://127.0.0.1:4401/projects/confirmed-project",
-        "http://127.0.0.1:4401/404"
+        "{site}/",
+        "{site}/humans",
+        "{site}/404",
+        "{fixture}/humans",
+        "{fixture}/projects/confirmed-project",
+        "{fixture}/404"
       ],
       "numberOfRuns": 3,
       "settings": {
@@ -18,7 +18,7 @@
     "assert": {
       "assertMatrix": [
         {
-          "matchingUrlPattern": "^http://127\\.0\\.0\\.1:4400/$",
+          "matchingUrlPattern": "^{site}/$",
           "assertions": {
             "categories:performance": ["error", { "minScore": 0.9 }],
             "categories:accessibility": ["error", { "minScore": 1 }],
@@ -32,7 +32,7 @@
           }
         },
         {
-          "matchingUrlPattern": "^http://127\\.0\\.0\\.1:440[01]/.+",
+          "matchingUrlPattern": "^({site}|{fixture})/.+",
           "assertions": {
             "categories:performance": ["error", { "minScore": 1 }],
             "categories:accessibility": ["error", { "minScore": 1 }],
