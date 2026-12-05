@@ -44,7 +44,7 @@ const { title, handle, description, twinPath, footLinks = [] } = Astro.props;
       <slot />
       <p class="grey foot">
         {twinPath && (
-          <span class="keep">
+          <span>
             Also as Markdown: <a href={twinPath}>{twinPath}</a>
           </span>
         )}
