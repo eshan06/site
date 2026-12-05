@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+.astro/
+
+# Vercel
+.vercel/
+
+# environment files
+.env
+.env.*
+
+# logs and OS files
+npm-debug.log*
+.DS_Store
