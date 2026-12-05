@@ -171,7 +171,7 @@ describe("robotsTxt", () => {
     const text = robotsTxt(SITE);
     for (const agent of AI_AGENTS) expect(text).toContain(`\nUser-agent: ${agent}\n`);
     expect(text).toContain(
-      "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\n",
+      "User-agent: *\nContent-Signal: search=yes, ai-input=yes\nAllow: /\n",
     );
     expect(text.match(/^Content-Signal: /gm)).toHaveLength(2);
     expect(text).not.toMatch(/^Disallow:/m);

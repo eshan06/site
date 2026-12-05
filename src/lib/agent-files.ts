@@ -153,7 +153,7 @@ export const AI_AGENTS = [
 ] as const;
 
 /** The Content Signals the site sends: search, answers, and training are all welcome. */
-export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
+export const CONTENT_SIGNAL = "search=yes, ai-input=yes";
 
 /** `robots.txt`: everyone may crawl, AI agents are named, and the sitemap is listed. */
 export function robotsTxt(site: string): string {
