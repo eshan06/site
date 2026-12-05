@@ -8,7 +8,9 @@ It is a static [Astro](https://astro.build) site deployed on [Vercel](https://ve
 
 ## Run it
 
-You need Node.js 22.23.4 or newer (CI and Vercel use Node 24, see `.nvmrc`).
+You need Node.js 22.23.4 or newer.
+CI uses Node 24 from `.nvmrc`.
+The Vercel project is set to Node 24.x in its project settings.
 
 ```sh
 npm ci
