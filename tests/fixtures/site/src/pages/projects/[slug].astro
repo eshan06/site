@@ -1,0 +1,15 @@
+---
+import { getRoutes, type Route } from "../../../../../../src/lib/routes.ts";
+
+export async function getStaticPaths() {
+  const routes = await getRoutes();
+  return routes
+    .filter((route) => route.kind === "project")
+    .map((route) => ({ params: { slug: route.path.split("/").at(-1) }, props: { route } }));
+}
+
+const { route } = Astro.props as { route: Route };
+---
+
+<h1>{route.title}</h1>
+<pre>{route.toMarkdown()}</pre>

@@ -19,6 +19,18 @@ npm run dev
 
 Then open http://localhost:4321.
 
+## Content
+
+All content lives in `src/content/`, and nowhere else.
+`src/content/profile.yaml` holds the profile, and each `src/content/projects/*.md` file holds one project.
+`src/lib/content-schemas.ts` validates both, so bad content fails the build.
+`src/lib/routes.ts` turns them into the one route table every page and generated file is built from.
+A project renders only when its frontmatter sets `confirmed: true`.
+
+Values written as `{{captain: ...}}` are placeholders.
+Every build warns while any remain.
+Once `profile.yaml` sets `launched: true`, a production build (`VERCEL_ENV=production`) fails while any remain.
+
 ## Commands
 
 | Command             | What it does                          |

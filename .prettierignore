@@ -2,3 +2,4 @@ dist/
 .astro/
 .vercel/
 package-lock.json
+tests/.runs/

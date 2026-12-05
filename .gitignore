@@ -15,3 +15,6 @@ dist/
 # logs and OS files
 npm-debug.log*
 .DS_Store
+
+# fixture builds made by tests
+tests/.runs/

@@ -1,0 +1,138 @@
+// Builds the fixture site in tests/fixtures/site with the real `astro build` command, so these
+// tests prove what a deploy does with bad content, unconfirmed projects, and placeholders.
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+import { afterAll, describe, expect, it } from "vitest";
+
+const run = promisify(execFile);
+
+const FIXTURE = fileURLToPath(new URL("./fixtures/site", import.meta.url));
+// Copies sit at the same depth as the fixture, so its relative imports of `src/` still resolve.
+const RUNS = fileURLToPath(new URL("./.runs", import.meta.url));
+
+const ASTRO = fileURLToPath(new URL("../node_modules/astro/bin/astro.mjs", import.meta.url));
+
+const PROFILE = await readFile(join(FIXTURE, "src/content/profile.yaml"), "utf8");
+
+interface BuildOptions {
+  /** Files to write over the fixture, by path from its root. */
+  files?: Record<string, string>;
+  /** The `VERCEL_ENV` the build sees; unset when omitted. */
+  vercelEnv?: string;
+}
+
+/**
+ * Copies the fixture, writes `files` over it, and builds it.
+ * Resolves with the output directory and the build log; rejects with the log when the build fails.
+ */
+async function buildFixture(
+  name: string,
+  { files = {}, vercelEnv }: BuildOptions = {},
+): Promise<{ dist: string; log: string }> {
+  const root = join(RUNS, name);
+  await rm(root, { recursive: true, force: true });
+  await mkdir(RUNS, { recursive: true });
+  await cp(FIXTURE, root, { recursive: true });
+  for (const [path, text] of Object.entries(files)) {
+    await writeFile(join(root, path), text);
+  }
+  const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: "1" };
+  delete env["VERCEL_ENV"];
+  if (vercelEnv !== undefined) env["VERCEL_ENV"] = vercelEnv;
+  try {
+    const { stdout, stderr } = await run(process.execPath, [ASTRO, "build", "--root", root], {
+      env,
+    });
+    return { dist: join(root, "dist"), log: stdout + stderr };
+  } catch (error) {
+    const { stdout = "", stderr = "" } = error as { stdout?: string; stderr?: string };
+    throw new Error(`astro build failed for ${name}:\n${stdout}${stderr}`);
+  }
+}
+
+afterAll(async () => {
+  await rm(RUNS, { recursive: true, force: true });
+});
+
+describe("content build", () => {
+  it("renders confirmed projects and never renders unconfirmed ones", async () => {
+    const { dist } = await buildFixture("valid");
+
+    expect(existsSync(join(dist, "projects/confirmed-project.html"))).toBe(true);
+    expect(existsSync(join(dist, "projects/draft-project.html"))).toBe(false);
+
+    const output = await readFile(join(dist, "routes.json"), "utf8");
+    expect(output).not.toContain("Draft Project");
+    const routes = JSON.parse(output) as { path: string; twinPath: string }[];
+    expect(routes.map(({ path, twinPath }) => [path, twinPath])).toEqual([
+      ["/", "/index.md"],
+      ["/humans", "/index.md"],
+      ["/projects/confirmed-project", "/projects/confirmed-project.md"],
+    ]);
+  });
+
+  it("fails on a profile missing a required field", async () => {
+    const files = { "src/content/profile.yaml": PROFILE.replace(/^name: .*\n/m, "") };
+    await expect(buildFixture("missing-field", { files })).rejects.toThrow(/profile[\s\S]*name/);
+  });
+
+  it("fails on a profile with an unknown field", async () => {
+    const files = { "src/content/profile.yaml": `${PROFILE}phone: "0"\n` };
+    await expect(buildFixture("unknown-field", { files })).rejects.toThrow(/phone/);
+  });
+
+  it("fails on a project that breaks the schema", async () => {
+    const bad = ["---", "title: Bad", "summary: Bad.", "year: 2025", 'confirmed: "yes"', "---", ""];
+    const files = { "src/content/projects/bad.md": bad.join("\n") };
+    await expect(buildFixture("bad-project", { files })).rejects.toThrow(/confirmed/);
+  });
+
+  it("fails when the profile file cannot be parsed", async () => {
+    const files = { "src/content/profile.yaml": "name: [unclosed\n" };
+    await expect(buildFixture("unparsable-profile", { files })).rejects.toThrow(/profile\.yaml/);
+  });
+});
+
+describe("placeholder guard in a real build", () => {
+  const profileWith = (launched: boolean, placeholder: boolean) => {
+    const withFlag = PROFILE.replace(/^launched: .*$/m, `launched: ${launched}`);
+    return placeholder
+      ? withFlag.replace(/^byline: .*$/m, 'byline: "{{captain: one-line bio}}"')
+      : withFlag;
+  };
+
+  it("fails a production build once launched while placeholders remain", async () => {
+    const files = { "src/content/profile.yaml": profileWith(true, true) };
+    await expect(
+      buildFixture("launched-production", { files, vercelEnv: "production" }),
+    ).rejects.toThrow(/Placeholder guard[\s\S]*profile\.yaml:3/);
+  });
+
+  it("only warns on a preview build once launched", async () => {
+    const files = { "src/content/profile.yaml": profileWith(true, true) };
+    const { dist, log } = await buildFixture("launched-preview", { files, vercelEnv: "preview" });
+    expect(existsSync(join(dist, "routes.json"))).toBe(true);
+    expect(log).toMatch(/placeholder\(s\) remain/);
+  });
+
+  it("only warns on a production build before launch", async () => {
+    const files = { "src/content/profile.yaml": profileWith(false, true) };
+    const { dist, log } = await buildFixture("unlaunched-production", {
+      files,
+      vercelEnv: "production",
+    });
+    expect(existsSync(join(dist, "routes.json"))).toBe(true);
+    expect(log).toMatch(/placeholder\(s\) remain/);
+  });
+
+  it("passes a launched production build with no placeholders", async () => {
+    const files = { "src/content/profile.yaml": profileWith(true, false) };
+    const { log } = await buildFixture("launched-clean", { files, vercelEnv: "production" });
+    expect(log).not.toMatch(/placeholder/i);
+  });
+});

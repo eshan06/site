@@ -1,0 +1,42 @@
+// Zod schemas for every piece of site content.
+// `src/content.config.ts` applies them to the content collections, so bad data fails the build.
+// The placeholder guard reuses `profileSchema` to read the `launched` flag.
+import { z } from "astro/zod";
+
+const text = z.string().trim().min(1);
+const httpsUrl = z.url({ protocol: /^https$/ });
+
+export const profileSchema = z.strictObject({
+  /** Full name: the `Person.name` and the `/humans` title. */
+  name: text,
+  /** Handle: the `# eshan06` heading and `Person.alternateName`. */
+  handle: z.string().regex(/^[a-z0-9-]+$/, "handle must be lowercase letters, digits, or dashes"),
+  /** One-line bio shown under the name. */
+  byline: text,
+  /** One sentence: the summary of the home routes. */
+  tagline: text,
+  /** Two or three sentences for the human view. */
+  intro: text,
+  /** The owner's own public profiles, for `Person.sameAs`. */
+  sameAs: z.array(httpsUrl).min(1),
+  /** Avatar image URL, for `Person.image`. */
+  avatar: httpsUrl,
+  /** `true` once real content replaces every placeholder; production builds then refuse placeholders. */
+  launched: z.boolean(),
+});
+
+export type Profile = z.infer<typeof profileSchema>;
+
+export const projectSchema = z.strictObject({
+  title: text,
+  /** One line about the project. */
+  summary: text,
+  year: z.int().min(2000).max(2100),
+  repo: httpsUrl.optional(),
+  live: httpsUrl.optional(),
+  tags: z.array(text).default([]),
+  /** Only a project the owner approved for this public site may set this to `true`. */
+  confirmed: z.boolean(),
+});
+
+export type ProjectData = z.infer<typeof projectSchema>;
