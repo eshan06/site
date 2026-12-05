@@ -1,6 +1,7 @@
 ---
 // `/`, the agent view (approved prototype 05): everything but the moving render,
 // that is the header, the corner controls, and the agent prompt, which answers once `POST /agent` lands.
+import DiscoveryLinks from "../components/DiscoveryLinks.astro";
 import { getProfile } from "../lib/human-pages.ts";
 import {
   agentDescription,
@@ -26,8 +27,7 @@ if (!route) throw new Error("The route table has no / route.");
     <meta name="color-scheme" content="dark" />
     <title>{route.title}</title>
     <meta name="description" content={agentDescription(profile)} />
-    <link rel="alternate" type="text/markdown" href={route.twinPath} />
-    <link rel="describedby" href="/llms.txt" />
+    <DiscoveryLinks twinPath={route.twinPath} />
     <!-- Runs before first paint, so the prompt and pause show without a layout shift. -->
     <script is:inline>
       document.documentElement.classList.add("js");
