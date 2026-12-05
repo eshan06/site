@@ -1,15 +1,13 @@
 ---
 // Agent discovery links for a page's <head>: its Markdown twin and the covering llms.txt.
-// Every HTML page includes this; `npm run check:agent` (A1) fails a page without it.
-import { twinPathFor } from "../lib/route-table.ts";
-
+// Every HTML route includes this; `npm run check:agent` (A1) fails a page without it.
 interface Props {
-  /** The page's path, as in the route table, such as `/` or `/projects/alpha`. */
-  path: string;
+  /** The page's Markdown twin, from the route table, such as `/index.md`. */
+  twinPath: string;
 }
 
-const { path } = Astro.props;
+const { twinPath } = Astro.props;
 ---
 
-<link rel="alternate" type="text/markdown" href={twinPathFor(path)} />
+<link rel="alternate" type="text/markdown" href={twinPath} />
 <link rel="describedby" href="/llms.txt" />

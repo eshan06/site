@@ -1,11 +1,12 @@
 ---
 import DiscoveryLinks from "../../../../../src/components/DiscoveryLinks.astro";
+import { twinPathFor } from "../../../../../src/lib/route-table.ts";
 ---
 
 <html lang="en">
   <head>
     <title>fixture</title>
-    <DiscoveryLinks path="/" />
+    <DiscoveryLinks twinPath={twinPathFor("/")} />
   </head>
   <body>
     <h1>fixture</h1>

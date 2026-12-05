@@ -1,0 +1,12 @@
+---
+import { getProjectPaths, type ProjectPage } from "../../lib/human-pages.ts";
+import ProjectView from "../../views/ProjectView.astro";
+
+export async function getStaticPaths() {
+  return getProjectPaths();
+}
+
+const page = Astro.props as ProjectPage;
+---
+
+<ProjectView {...page} />

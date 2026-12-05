@@ -1,5 +1,6 @@
 ---
 import DiscoveryLinks from "../components/DiscoveryLinks.astro";
+import { twinPathFor } from "../lib/route-table.ts";
 
 const title = "eshan06";
 ---
@@ -11,7 +12,7 @@ const title = "eshan06";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="eshan06, a personal site made for agents." />
     <title>{title}</title>
-    <DiscoveryLinks path="/" />
+    <DiscoveryLinks twinPath={twinPathFor("/")} />
   </head>
   <body>
     <main>

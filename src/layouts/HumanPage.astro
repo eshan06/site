@@ -1,0 +1,166 @@
+---
+// The plain text page every human-facing route shares: black serif text on white in one
+// 600 px column, "render for agents" in the top-right corner and again at the end.
+// No images, no motion, no JavaScript (approved prototype 05-humans).
+import DiscoveryLinks from "../components/DiscoveryLinks.astro";
+import { documentTitle } from "../lib/human-view.ts";
+
+export interface FootLink {
+  href: string;
+  label: string;
+}
+
+interface Props {
+  /** The page's own title; the layout appends the handle. */
+  title: string;
+  handle: string;
+  description: string;
+  /** The page's Markdown twin, linked in the head and the footer. */
+  twinPath?: string | undefined;
+  /** Links shown in the footer before "render for agents". */
+  footLinks?: readonly FootLink[];
+}
+
+const { title, handle, description, twinPath, footLinks = [] } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>{documentTitle(title, handle)}</title>
+    <meta name="description" content={description} />
+    {twinPath && <DiscoveryLinks twinPath={twinPath} />}
+  </head>
+  <body>
+    <nav class="back" aria-label="View">
+      <a href="/">
+        render for agents <span aria-hidden="true">↗</span>
+      </a>
+    </nav>
+    <main>
+      <slot />
+      <p class="grey foot">
+        {twinPath && (
+          <>
+            Also as Markdown: <a href={twinPath}>{twinPath}</a> ·{" "}
+          </>
+        )}
+        {footLinks.map((link) => (
+          <>
+            <a href={link.href}>{link.label}</a> ·{" "}
+          </>
+        ))}
+        <a href="/">← render for agents</a>
+      </p>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  html {
+    background: #fff;
+    color: #111;
+    color-scheme: light;
+  }
+
+  body {
+    margin: 0;
+    font:
+      17px/1.6 Georgia,
+      "Times New Roman",
+      serif;
+  }
+
+  main {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 96px 22px 80px;
+  }
+
+  .back {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    font:
+      13px/1 Georgia,
+      "Times New Roman",
+      serif;
+  }
+
+  .back a {
+    display: inline-block;
+    padding: 8px 2px;
+    color: #555;
+  }
+
+  a {
+    color: #111;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  :focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 3px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: normal;
+  }
+
+  h2 {
+    margin: 44px 0 10px;
+    font-size: 19px;
+    font-weight: normal;
+  }
+
+  p {
+    margin: 0 0 16px;
+  }
+
+  ul.plain {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 0 0 12px;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  pre {
+    overflow-x: auto;
+  }
+
+  .grey {
+    color: #595959;
+  }
+
+  .foot {
+    margin-top: 56px;
+  }
+
+  .foot a {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 480px) {
+    body {
+      font-size: 16px;
+    }
+
+    main {
+      padding-top: 76px;
+    }
+  }
+</style>

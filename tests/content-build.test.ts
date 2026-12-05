@@ -39,7 +39,11 @@ async function buildFixture(
   const root = join(RUNS, name);
   await rm(root, { recursive: true, force: true });
   await mkdir(RUNS, { recursive: true });
-  await cp(FIXTURE, root, { recursive: true });
+  // Skip the fixture's own build output, which `npm run build:fixture` leaves behind.
+  await cp(FIXTURE, root, {
+    recursive: true,
+    filter: (source) => !/[/\\](?:dist|\.astro)$/.test(source),
+  });
   for (const [path, text] of Object.entries(files)) {
     await writeFile(join(root, path), text);
   }
@@ -79,6 +83,28 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
       ["/humans", "/index.md"],
       ["/projects/confirmed-project", "/projects/confirmed-project.md"],
     ]);
+  });
+
+  it("builds the human view as plain HTML from the content", async () => {
+    const { dist } = await buildFixture("human-view");
+    const pages = ["humans.html", "projects/confirmed-project.html", "404.html"];
+    const [humans, project, notFound] = await Promise.all(
+      pages.map((page) => readFile(join(dist, page), "utf8")),
+    );
+
+    for (const html of [humans, project, notFound]) {
+      expect(html).not.toMatch(/<script/i);
+      expect(html).toContain('<a href="/">render for agents');
+      expect(html).toContain('<a href="/">← render for agents</a>');
+    }
+    expect(humans).toContain("<h1>Fixture Person</h1>");
+    expect(humans).toContain('<a href="/projects/confirmed-project">Confirmed Project</a>');
+    expect(humans).not.toContain("Draft Project");
+    expect(humans).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
+    expect(project).toContain("<h1>Confirmed Project</h1>");
+    expect(project).toContain("Body of the confirmed fixture project.");
+    expect(project).toContain('href="/projects/confirmed-project.md"');
+    expect(notFound).toContain("<h1>Not found</h1>");
   });
 
   it("fails on a profile missing a required field", async () => {

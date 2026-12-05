@@ -18,3 +18,8 @@ npm-debug.log*
 
 # fixture builds made by tests
 tests/.runs/
+
+# check output (Playwright and Lighthouse CI)
+test-results/
+playwright-report/
+.lighthouseci/
