@@ -1,11 +1,11 @@
 // `npm run check:agent`: runs checks A1 to A5, A7, and A11 on the built site in `dist/`
 // and the Vercel build output in `.vercel/output/`.
-// Run `npm run build` first, with the same environment, so the site origin matches.
+// Run `npm run build` first.
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { siteUrl } from "../src/lib/site-url.ts";
+import { SITE } from "../src/lib/site-url.ts";
 import { CHECK_NAMES, runAgentChecks, type VercelOutput } from "./agent-checks.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -42,7 +42,7 @@ async function readVercelOutput(): Promise<VercelOutput> {
 const results = runAgentChecks({
   files: await readDist(),
   vercelJson: JSON.parse(await readFile(join(ROOT, "vercel.json"), "utf8")) as unknown,
-  site: siteUrl(),
+  site: SITE,
   vercelOutput: await readVercelOutput(),
 });
 

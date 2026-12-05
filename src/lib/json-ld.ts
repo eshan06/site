@@ -20,7 +20,7 @@ import type { ProjectEntry, RouteKind } from "./route-table.ts";
 /** Keys no JSON-LD node may carry: the site publishes no contact details. */
 export const FORBIDDEN_KEYS: readonly string[] = ["email", "telephone", "address"];
 
-/** The absolute URL of a path on the site. `site` is an origin, such as `https://eshan06.vercel.app`. */
+/** The absolute URL of a path on the site. `site` is an origin, such as `https://www.eshanshah.dev`. */
 function urlOf(site: string, path: string): string {
   return new URL(path, `${site.replace(/\/$/, "")}/`).href;
 }

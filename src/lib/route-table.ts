@@ -19,7 +19,7 @@ export interface Route {
   summary: string;
   /** The page's content as Markdown, the body of its twin. */
   toMarkdown(): string;
-  /** The page's schema.org JSON-LD graph. `site` is the origin, such as `https://eshan06.vercel.app`. */
+  /** The page's schema.org JSON-LD graph. `site` is the origin, such as `https://www.eshanshah.dev`. */
   toJsonLd(site: string): Graph;
 }
 

@@ -24,7 +24,7 @@ export interface CheckInput {
   files: ReadonlyMap<string, string>;
   /** The parsed `vercel.json`. */
   vercelJson: unknown;
-  /** The site origin the build linked to, such as `https://eshan06.vercel.app`. */
+  /** The site origin the build linked to, such as `https://www.eshanshah.dev`. */
   site: string;
   /** What the Vercel adapter wrote to `.vercel/output/`. A11 runs only when it is given. */
   vercelOutput?: VercelOutput;

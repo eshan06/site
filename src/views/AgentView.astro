@@ -2,6 +2,7 @@
 // `/`, the agent view (approved prototype 05): the header with the files agents read, the corner
 // controls, and the render engine drawing behind them. `POST /agent` is listed in `llms.txt`.
 import DiscoveryLinks from "../components/DiscoveryLinks.astro";
+import SiteIcons from "../components/SiteIcons.astro";
 import JsonLd from "../components/JsonLd.astro";
 import { getProfile } from "../lib/human-pages.ts";
 import { agentDescription, agentFiles, MADE_FOR } from "../lib/agent-view.ts";
@@ -23,6 +24,7 @@ if (!route) throw new Error("The route table has no / route.");
     <title>{route.title}</title>
     <meta name="description" content={agentDescription(profile)} />
     <DiscoveryLinks twinPath={route.twinPath} />
+    <SiteIcons />
     <JsonLd graph={route.toJsonLd(siteOrigin(Astro.site))} />
     <!-- Runs before first paint, so the pause toggle shows without a layout shift. -->
     <script is:inline>

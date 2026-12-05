@@ -10,6 +10,7 @@ Without JavaScript the pause toggle hides and a still frame of the knot, rastere
 `/humans`, every `/projects/<slug>` page, and the 404 are the human view: plain black serif text on white in one column, with no JavaScript.
 
 It is a static [Astro](https://astro.build) site deployed on [Vercel](https://vercel.com), with one Vercel Function, `/agent`.
+It lives at https://www.eshanshah.dev, and `eshanshah.dev` redirects there.
 
 ## Run it
 
@@ -45,7 +46,12 @@ The build writes the files agents read, all from the route table in `src/lib/rou
 - `llms.txt`, the site index for agents, and `llms-full.txt`, every twin in one file;
 - `robots.txt`, which names AI agents with a `Content-Signal` line, and `sitemap.xml`.
 
+Every absolute URL the build writes (in the twins, the llms files, the JSON-LD, `sitemap.xml`, and `robots.txt`) starts with the production origin, `SITE` in `src/lib/site-url.ts`, in every build, so previews and local builds link to production too.
+`middleware.ts` repeats that origin for its canonical links, because it cannot import other files, and a test keeps the two equal.
+
 Every HTML page links its twin and `llms.txt` in `<head>` through `src/components/DiscoveryLinks.astro`.
+Every HTML page also links the site icon, the cyan `#` of the agent view on its navy sky, through `src/components/SiteIcons.astro`.
+`public/favicon.svg` is the icon's source, and `npm run icons` renders the PNG fallbacks (`favicon-32.png` and the 180 px `apple-touch-icon.png`) from it.
 
 Every HTML page also embeds one schema.org JSON-LD graph through `src/components/JsonLd.astro`, built by `src/lib/json-ld.ts` and typed with `schema-dts`.
 The graph always holds the owner as a `Person` (`/#person`) and the site as a `WebSite` they wrote (`/#website`).
@@ -61,7 +67,7 @@ The 429 comes from a Vercel WAF rate-limit rule with the id `agent`, and the end
 A request to a page URL that prefers Markdown in its `Accept` header gets the page's twin instead, through the Vercel Routing Middleware in `middleware.ts`.
 The twin comes with `Vary: Accept` and a `Link` to the page as its canonical URL, while `text/html` or `text/markdown;q=0` still gets HTML.
 The middleware never runs on a path with a dot, so twins, text files, and assets are served as they are.
-`npm run check:agent` checks the built site, and the Preview smoke workflow checks the headers and the negotiation of every successful Vercel deployment.
+`npm run check:agent` checks the built site, and the Preview smoke workflow checks the headers, the negotiation, and the site icons of every successful Vercel deployment.
 
 ## Commands
 
@@ -79,7 +85,8 @@ The middleware never runs on a path with a dot, so twins, text files, and assets
 | `npm run check:agent`    | Check the agent files and JSON-LD in `dist/`.                    |
 | `npm run check:a11y`     | Run Playwright and axe-core on the built pages.                  |
 | `npm run check:perf`     | Run Lighthouse CI with the `/` and human-page budgets.           |
-| `npm run smoke -- <url>` | Check the headers and negotiation a deployment serves.           |
+| `npm run smoke -- <url>` | Check the headers, negotiation, and icons a deployment serves.   |
+| `npm run icons`          | Render the PNG site icons from `public/favicon.svg`.             |
 
 Run `npm run build` before `check:public`, `check:agent`, `check:a11y`, or `check:perf`.
 The last two serve `dist/` the way Vercel does, next to the built fixture, whose content has a confirmed project page.
