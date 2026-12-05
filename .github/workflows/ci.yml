@@ -32,4 +32,4 @@ jobs:
 
       - name: Test
         run: |
-          npm test && npm run build && npm run check:public
+          npm test && npm run build && npm run check:public && npm run check:agent

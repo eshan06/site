@@ -15,7 +15,9 @@
     "format": "prettier --write .",
     "typecheck": "astro check && tsc --noEmit",
     "test": "vitest run",
-    "check:public": "node scripts/check-public.ts"
+    "check:public": "node scripts/check-public.ts",
+    "check:agent": "node scripts/check-agent.ts",
+    "smoke": "node scripts/smoke.ts"
   },
   "dependencies": {
     "astro": "7.4.14",
