@@ -1,33 +1,15 @@
 // Astro integration for the placeholder guard (check A6).
 // After each build it scans `src/content/` and the built output for `{{captain:` placeholders.
-import { readdir, readFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { AstroIntegration } from "astro";
 import { parse } from "yaml";
 
 import { profileSchema } from "../lib/content-schemas.ts";
-import {
-  findPlaceholders,
-  formatHits,
-  placeholderVerdict,
-  type TextFile,
-} from "../lib/placeholders.ts";
-
-const TEXT_EXTENSIONS = /\.(?:html|md|txt|json|xml|yaml|yml|js|css)$/;
-
-async function readTextFiles(dir: string, root: string): Promise<TextFile[]> {
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
-  return Promise.all(
-    entries
-      .filter((entry) => entry.isFile() && TEXT_EXTENSIONS.test(entry.name))
-      .map(async (entry) => {
-        const path = join(entry.parentPath, entry.name);
-        return { file: relative(root, path), text: await readFile(path, "utf8") };
-      }),
-  );
-}
+import { findPlaceholders, formatHits, placeholderVerdict } from "../lib/placeholders.ts";
+import { readTextFiles } from "../lib/text-files.ts";
 
 async function readLaunched(root: string): Promise<boolean> {
   const text = await readFile(join(root, "src/content/profile.yaml"), "utf8");

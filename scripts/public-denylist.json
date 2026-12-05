@@ -1,0 +1,8 @@
+{
+  "$comment": "SHA-256 hashes of names that must never appear on the public site. Only hashes go here, never the names. Add one with: node scripts/check-public.ts --hash '<phrase>'",
+  "sha256": [
+    "60d91739b09181e75c8c0360109c1ba87e214a4bef1de97206daa138f6658004",
+    "4a6047b49b24c983810033d8dd7a5d3e11c9ae9aea6c1a8bd50cc9c0a54cc411",
+    "5696c9f4a0e58aa85c12d312e051162363c3f29a1fcdf0da152f43bf9a7a604b"
+  ]
+}

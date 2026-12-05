@@ -11,12 +11,12 @@ export const profileSchema = z.strictObject({
   name: text,
   /** Handle: the `# eshan06` heading and `Person.alternateName`. */
   handle: z.string().regex(/^[a-z0-9-]+$/, "handle must be lowercase letters, digits, or dashes"),
-  /** One-line bio shown under the name. */
+  /** One-line bio shown under the name, and the summary of the home routes. */
   byline: text,
-  /** One sentence: the summary of the home routes. */
-  tagline: text,
-  /** Two or three sentences for the human view. */
+  /** One or two sentences for the human view. */
   intro: text,
+  /** The school or organization the owner belongs to, for `Person.affiliation`. */
+  affiliation: text.optional(),
   /** The owner's own public profiles, for `Person.sameAs`. */
   sameAs: z.array(httpsUrl).min(1),
   /** Avatar image URL, for `Person.image`. */

@@ -35,4 +35,4 @@ jobs:
 
       - name: Test
         run: |
-          npm test && npm run build && npm run check:a11y && npm run check:perf
+          npm test && npm run build && npm run check:public && npm run check:a11y && npm run check:perf

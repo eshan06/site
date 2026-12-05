@@ -1,7 +1,6 @@
 name: Fixture Person
 handle: fixture
 byline: Test byline.
-tagline: A fixture profile for the build tests.
 intro: This profile exists only to test the content model.
 sameAs:
   - https://github.com/eshan06

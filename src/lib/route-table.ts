@@ -65,8 +65,6 @@ function homeMarkdown(profile: Profile, projects: readonly ProjectEntry[]): stri
   return [
     `# ${profile.handle}`,
     "",
-    `> ${profile.tagline}`,
-    "",
     `${profile.name}: ${profile.byline}`,
     "",
     profile.intro,
@@ -122,7 +120,7 @@ export function buildRoutes({ profile, projects }: RouteTableInput): Route[] {
       twinPath: twinPathFor("/"),
       kind: "agent-home",
       title: profile.handle,
-      summary: profile.tagline,
+      summary: profile.byline,
       toMarkdown: home,
     },
     {
