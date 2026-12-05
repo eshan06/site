@@ -1,12 +1,18 @@
-// The `check:agent` checks (A1 to A5 and A7), run on the built site in `dist/`.
+// The `check:agent` checks (A1 to A5, A7, and A11), run on the built site in `dist/`
+// and the Vercel build output in `.vercel/output/`.
 // This module is pure: `check-agent.ts` reads the files and prints the results.
 import { parse } from "yaml";
 
+import {
+  FUNCTION_PATHS,
+  functionRouteSrc,
+  isFunctionRoute,
+} from "../src/integrations/vercel-output.ts";
 import { LLMS_FULL_MAX_BYTES, splitTwin } from "../src/lib/agent-files.ts";
 import { FORBIDDEN_KEYS, personId, projectId, websiteId } from "../src/lib/json-ld.ts";
 import { twinPathFor } from "../src/lib/route-table.ts";
 
-export type CheckId = "A1" | "A2" | "A3" | "A4" | "A5" | "A7";
+export type CheckId = "A1" | "A2" | "A3" | "A4" | "A5" | "A7" | "A11";
 
 export interface Failure {
   check: CheckId;
@@ -20,6 +26,15 @@ export interface CheckInput {
   vercelJson: unknown;
   /** The site origin the build linked to, such as `https://eshan06.vercel.app`. */
   site: string;
+  /** What the Vercel adapter wrote to `.vercel/output/`. A11 runs only when it is given. */
+  vercelOutput?: VercelOutput;
+}
+
+export interface VercelOutput {
+  /** The function folders in `.vercel/output/functions/`, such as `_render.func`. */
+  functions: readonly string[];
+  /** The parsed `.vercel/output/config.json`. */
+  config: unknown;
 }
 
 export const CHECK_NAMES: Record<CheckId, string> = {
@@ -29,6 +44,7 @@ export const CHECK_NAMES: Record<CheckId, string> = {
   A4: "llms-full.txt completeness",
   A5: "JSON-LD",
   A7: "Headers config",
+  A11: "One function",
 };
 
 /** Built HTML files that are not routes. */
@@ -224,6 +240,7 @@ function checkLlmsTxtLinks({ files, site }: CheckInput): Failure[] {
     const path = sitePath(link.url, site);
     if (path === undefined) continue; // External links are checked weekly, not per PR.
     linked.add(path);
+    if ((FUNCTION_PATHS as readonly string[]).includes(path)) continue; // Served by the function (A11).
     const file = distFileOf(path);
     if (!files.has(file)) {
       failures.push({ check: "A3", message: `${link.url} has no file at dist/${file}.` });
@@ -474,6 +491,51 @@ function checkHeadersConfig({ vercelJson }: CheckInput): Failure[] {
   return failures;
 }
 
+// ---------------------------------------------------------------- A11
+
+interface OutputConfig {
+  routes?: Record<string, unknown>[];
+  overrides?: Record<string, { path?: string }>;
+}
+
+function checkVercelOutput({ files, vercelOutput }: CheckInput): Failure[] {
+  const fail = (message: string): Failure => ({ check: "A11", message });
+  if (!vercelOutput) return [];
+  const failures: Failure[] = [];
+
+  if (vercelOutput.functions.length !== 1) {
+    failures.push(
+      fail(
+        `The build must emit exactly one Vercel Function; it emitted ${vercelOutput.functions.length} (${vercelOutput.functions.join(", ") || "none"}).`,
+      ),
+    );
+  }
+
+  const config = (vercelOutput.config ?? {}) as OutputConfig;
+  const served = (config.routes ?? [])
+    .filter(isFunctionRoute)
+    .map((route) => String(route["src"]))
+    .sort();
+  const expected = FUNCTION_PATHS.map(functionRouteSrc).sort();
+  if (served.join(" ") !== expected.join(" ")) {
+    failures.push(
+      fail(
+        `The function must serve ${expected.join(", ")} only; config.json sends ${served.join(", ") || "nothing"} to it.`,
+      ),
+    );
+  }
+
+  // Clean URLs: every page but the home page is served without `.html`.
+  for (const file of files.keys()) {
+    if (!file.endsWith(".html") || file === "index.html") continue;
+    const path = file.replace(/\.html$/, "");
+    if (config.overrides?.[file]?.path !== path) {
+      failures.push(fail(`config.json must serve ${file} at /${path} (an "overrides" entry).`));
+    }
+  }
+  return failures;
+}
+
 // ---------------------------------------------------------------- all
 
 const CHECKS: Record<CheckId, (input: CheckInput) => Failure[]> = {
@@ -483,6 +545,7 @@ const CHECKS: Record<CheckId, (input: CheckInput) => Failure[]> = {
   A4: checkLlmsFull,
   A5: checkJsonLd,
   A7: checkHeadersConfig,
+  A11: checkVercelOutput,
 };
 
 /** Runs every check; an empty list of failures for a check means it passed. */

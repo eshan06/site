@@ -98,14 +98,149 @@ for (const url of pages) {
       await expect(root).not.toHaveAttribute("data-paused");
     });
 
-    test("the prompt stays on the page and the answer line stays quiet", async ({ page }) => {
+    test("the answer line stays quiet until the visitor submits, then POSTs for real", async ({
+      page,
+    }) => {
+      await page.goto(url);
+      const re = page.locator(".re");
+      await expect(re).toHaveAttribute("aria-live", "off");
+      await expect(page.locator(".re .q")).toHaveText("replay › whoami");
+
+      const input = page.getByLabel("POST /agent ›");
+      await input.click();
+      await input.fill("help");
+      const posted = page.waitForRequest(
+        (request) => request.url().endsWith("/agent") && request.method() === "POST",
+      );
+      const answered = page.waitForResponse((response) => response.url().endsWith("/agent"));
+      await input.press("Enter");
+      expect((await posted).postData()).toBe("help");
+      expect((await answered).status()).toBe(200);
+
+      await expect(page).toHaveURL(url);
+      await expect(re).toHaveAttribute("aria-live", "polite");
+      await expect(page.locator(".re .q")).toHaveText("› help");
+      await expect(page.locator(".re .a")).toContainText(
+        "whoami · ls projects · open <slug> · cat llms.txt · human · help",
+      );
+      await expect(page.locator(".re .a a")).toHaveText("/agent");
+      await expect(input).toHaveValue("");
+    });
+
+    test("an unknown command gets the 404 answer, without its words", async ({ page }) => {
       await page.goto(url);
       const input = page.getByLabel("POST /agent ›");
-      await input.fill("help");
+      await input.fill("sudo make me a sandwich");
+      const answered = page.waitForResponse((response) => response.url().endsWith("/agent"));
       await input.press("Enter");
-      await expect(page).toHaveURL(url);
-      await expect(page.locator(".re")).toHaveAttribute("aria-live", "off");
-      await expect(page.locator(".re .q")).toHaveText("› whoami");
+      expect((await answered).status()).toBe(404);
+      await expect(page.locator(".re .a")).toHaveText("not found · try help");
+    });
+
+    test("typing human goes to /humans without a request", async ({ page }) => {
+      await page.goto(url);
+      let requests = 0;
+      page.on("request", (request) => {
+        if (request.url().endsWith("/agent")) requests += 1;
+      });
+      const input = page.getByLabel("POST /agent ›");
+      await input.fill("human");
+      await input.press("Enter");
+      await expect(page).toHaveURL(/\/humans$/);
+      expect(requests).toBe(0);
+    });
+
+    test("the replay types, answers locally as replay, and sends no request", async ({ page }) => {
+      let requests = 0;
+      page.on("request", (request) => {
+        if (request.url().endsWith("/agent")) requests += 1;
+      });
+      await page.goto(url);
+      const input = page.locator("#cmd");
+      if (await reducedMotion(page)) {
+        // Under reduced motion nothing types: the replay's first answer stays put.
+        await page.waitForTimeout(3000);
+        await expect(input).not.toHaveClass(/ghost/);
+        await expect(page.locator(".re .q")).toHaveText("replay › whoami");
+      } else {
+        await expect(input).toHaveClass(/ghost/, { timeout: 5000 });
+        // The second command is answered from the page's table, under the replay label.
+        await expect(page.locator(".re .q")).toHaveText("replay › ls projects", { timeout: 15000 });
+        await expect(page.locator(".re .a")).toContainText("newest first:", { timeout: 5000 });
+        await expect(page.locator(".re")).toHaveAttribute("aria-live", "off");
+      }
+      expect(requests).toBe(0);
+    });
+
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+    ] as const) {
+      test(`the whoami answer leaves no word alone on a line at ${width}x${height}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await page.goto(url);
+        const lines = await page.locator(".re .a p").evaluateAll((paragraphs) =>
+          paragraphs.map((p) => {
+            // The top of each word's box: words on one line share it.
+            const text = p.textContent ?? "";
+            const tops: number[] = [];
+            const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (const match of (node.textContent ?? "").matchAll(/\S+/g)) {
+                const range = document.createRange();
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                tops.push(Math.round(range.getBoundingClientRect().top));
+              }
+            }
+            return { text, tops };
+          }),
+        );
+        expect(lines.length).toBeGreaterThan(0);
+        for (const { text, tops } of lines) {
+          const last = tops.at(-1);
+          const onLastLine = tops.filter((top) => top === last).length;
+          if (tops.length > 1)
+            expect(onLastLine, `"${text}" ends with one word alone`).toBeGreaterThan(1);
+        }
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      });
+    }
+
+    test("no wrapped answer line starts with a separator", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(url);
+      const input = page.getByLabel("POST /agent ›");
+      for (const command of ["ls projects", "help"]) {
+        await input.fill(command);
+        const answered = page.waitForResponse((response) => response.url().endsWith("/agent"));
+        await input.press("Enter");
+        await answered;
+        await expect(page.locator(".re .q")).toHaveText(`› ${command}`);
+        await expect(page.locator(".re .a")).not.toHaveText("…");
+        const starts = await page.locator(".re .a p").evaluateAll((paragraphs) =>
+          paragraphs.flatMap((p) => {
+            // The first word of every visual line: where a word's top differs from the one before.
+            const words: { word: string; top: number }[] = [];
+            const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (const match of (node.textContent ?? "").matchAll(/\S+/g)) {
+                const range = document.createRange();
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                words.push({ word: match[0], top: Math.round(range.getBoundingClientRect().top) });
+              }
+            }
+            return words
+              .filter((w, i) => i === 0 || w.top !== words[i - 1]?.top)
+              .map((w) => w.word);
+          }),
+        );
+        expect(starts.length, command).toBeGreaterThan(1);
+        for (const word of starts) expect(word, `a line of ${command}`).not.toBe("·");
+      }
     });
 
     test("the render draws behind the text, at most at 2x device pixels", async ({ page }) => {

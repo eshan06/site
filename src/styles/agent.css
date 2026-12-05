@@ -180,20 +180,39 @@ main > * {
 }
 
 .talk {
+  display: flex;
+  flex-direction: column;
   width: min(440px, 100%);
 }
 
+/* The answer line sits above the prompt but follows it in the markup, so focus reaches it after. */
 .re {
+  order: -1;
   min-height: 3.1em;
   margin: 0 0 10px 2px;
+}
+
+.re p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  /* Never leave one word alone on the last line, at any width. */
+  text-wrap: pretty;
 }
 
 .re .q {
   color: var(--dim);
 }
 
+.re .tag {
+  color: var(--am);
+}
+
 .re .a {
   color: var(--cy);
+}
+
+.re .a a {
+  color: inherit;
 }
 
 .talk form {

@@ -1,9 +1,11 @@
 // The post-deploy smoke test (A9): checks the real headers a Vercel deployment serves,
-// and the `Accept: text/markdown` negotiation the Routing Middleware adds on page URLs.
+// and the `Accept: text/markdown` negotiation the Routing Middleware adds on page URLs,
+// and that `/agent` keeps its contract.
 // Pure apart from the injected `fetch`, so it can be unit tested; `smoke.ts` runs it.
+import { MAX_COMMAND_BYTES } from "../src/agent/commands.ts";
 import { linkTags, parseLlmsTxt } from "./agent-checks.ts";
 
-export type Fetch = (url: string, init?: { headers?: Record<string, string> }) => Promise<Response>;
+export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 const MARKDOWN = "text/markdown; charset=utf-8";
 const PLAIN = "text/plain; charset=utf-8";
@@ -114,6 +116,69 @@ export async function smoke(
   await get("/sitemap.xml", { type: "application/xml" });
 
   if (siteOrigin) await negotiation(siteOrigin, twins, get, problems);
+  problems.push(...(await smokeAgent(origin, fetch, log, result?.title)));
+  return problems;
+}
+
+/** A command no table answers; the endpoint must not echo it. */
+export const UNKNOWN_COMMAND = "smoke-unknown-7c1f";
+
+/** Checks the `/agent` contract on a deployment. `handle` is the `llms.txt` H1, when it parsed. */
+export async function smokeAgent(
+  origin: string,
+  fetch: Fetch,
+  log: (line: string) => void = () => undefined,
+  handle?: string,
+): Promise<string[]> {
+  const problems: string[] = [];
+  const call = async (
+    label: string,
+    init: RequestInit,
+    status: number,
+  ): Promise<string | undefined> => {
+    const response = await fetch(`${origin}/agent`, init);
+    const type = response.headers.get("content-type") ?? "nothing";
+    log(`${response.status} ${label}  content-type: ${type}`);
+    if (response.status !== status) {
+      problems.push(`${label}: status ${response.status}, expected ${status}.`);
+      return undefined;
+    }
+    if (type !== MARKDOWN) problems.push(`${label}: Content-Type ${type}, expected ${MARKDOWN}.`);
+    const body = await response.text();
+    if (init.method === "GET" && !/s-maxage=/.test(response.headers.get("cache-control") ?? "")) {
+      problems.push(`${label}: Cache-Control lacks s-maxage.`);
+    }
+    return body;
+  };
+
+  const help = await call("GET /agent", { method: "GET" }, 200);
+  if (help !== undefined && !help.includes("whoami")) {
+    problems.push("GET /agent: the command list does not name whoami.");
+  }
+  // An agent that asks for Markdown everywhere still reaches the function.
+  const whoami = await call(
+    "POST /agent whoami",
+    { method: "POST", body: "whoami", headers: { Accept: "text/markdown" } },
+    200,
+  );
+  if (whoami !== undefined) {
+    if (handle && !whoami.includes(handle)) {
+      problems.push(`POST /agent whoami: the answer does not name ${handle}.`);
+    }
+    if (!/\/index\.md\)/.test(whoami)) {
+      problems.push("POST /agent whoami: the answer does not link /index.md.");
+    }
+  }
+  const unknown = await call("POST /agent unknown", { method: "POST", body: UNKNOWN_COMMAND }, 404);
+  if (unknown?.includes(UNKNOWN_COMMAND)) {
+    problems.push("POST /agent unknown: the answer echoes the input.");
+  }
+  await call(
+    "POST /agent too long",
+    { method: "POST", body: "x".repeat(MAX_COMMAND_BYTES + 1) },
+    413,
+  );
+  await call("PUT /agent", { method: "PUT", body: "whoami" }, 405);
   return problems;
 }
 

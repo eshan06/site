@@ -9,26 +9,37 @@ import {
   parseLlmsTxt,
   runAgentChecks,
   type CheckId,
+  type VercelOutput,
 } from "../scripts/agent-checks.ts";
 import {
   SITE,
   VERCEL_JSON,
   defined,
   goodDist,
+  goodVercelOutput,
   jsonLdFor,
   jsonLdScript,
   page,
 } from "./support/built-site.ts";
 
-function failures(files: Map<string, string>, vercelJson: unknown = VERCEL_JSON) {
-  const results = runAgentChecks({ files, vercelJson, site: SITE });
+function failures(
+  files: Map<string, string>,
+  vercelJson: unknown = VERCEL_JSON,
+  vercelOutput: VercelOutput = goodVercelOutput(files),
+) {
+  const results = runAgentChecks({ files, vercelJson, site: SITE, vercelOutput });
   return Object.fromEntries(
     [...results].map(([id, list]) => [id, list.map((f) => f.message)]),
   ) as Record<CheckId, string[]>;
 }
 
-function only(files: Map<string, string>, check: CheckId, vercelJson?: unknown): string[] {
-  const all = failures(files, vercelJson);
+function only(
+  files: Map<string, string>,
+  check: CheckId,
+  vercelJson?: unknown,
+  vercelOutput?: VercelOutput,
+): string[] {
+  const all = failures(files, vercelJson, vercelOutput);
   for (const [id, list] of Object.entries(all)) {
     if (id !== check) expect(list, `${id} should pass`).toEqual([]);
   }
@@ -57,13 +68,21 @@ describe("path helpers", () => {
 
 describe("runAgentChecks", () => {
   it("passes a site built from the route table", () => {
-    expect(failures(goodDist())).toEqual({ A1: [], A2: [], A3: [], A4: [], A5: [], A7: [] });
+    expect(failures(goodDist())).toEqual({
+      A1: [],
+      A2: [],
+      A3: [],
+      A4: [],
+      A5: [],
+      A7: [],
+      A11: [],
+    });
   });
 
   it("passes while /humans has no page yet, because / still owns /index.md", () => {
     const files = goodDist();
     files.delete("humans.html");
-    expect(failures(files)).toEqual({ A1: [], A2: [], A3: [], A4: [], A5: [], A7: [] });
+    expect(failures(files)).toEqual({ A1: [], A2: [], A3: [], A4: [], A5: [], A7: [], A11: [] });
   });
 
   describe("A1 route parity", () => {
@@ -344,6 +363,64 @@ describe("runAgentChecks", () => {
       expect(headersFor(VERCEL_JSON, "/humans").get("vary")).toBe("Accept");
       expect(headersFor(VERCEL_JSON, "/index.md.html").get("content-type")).toBeUndefined();
       expect(headersFor(VERCEL_JSON, "/robots.txt").size).toBe(0);
+    });
+  });
+
+  describe("A11 one function", () => {
+    const output = (config: unknown, functions = ["_render.func"]): VercelOutput => ({
+      functions,
+      config,
+    });
+
+    it("passes the adapter's output once vercel-output finishes it", () => {
+      const files = goodDist();
+      expect(failures(files).A11).toEqual([]);
+    });
+
+    it("accepts the /agent link in llms.txt, which the function serves", () => {
+      expect(goodDist().get("llms.txt")).toContain(`(${SITE}/agent)`);
+      expect(failures(goodDist()).A3).toEqual([]);
+    });
+
+    it("fails a build with no function or with two", () => {
+      const files = goodDist();
+      const { config } = goodVercelOutput(files);
+      expect(only(files, "A11", undefined, output(config, []))).toEqual([
+        "The build must emit exactly one Vercel Function; it emitted 0 (none).",
+      ]);
+      expect(only(files, "A11", undefined, output(config, ["_render.func", "api.func"]))).toEqual([
+        "The build must emit exactly one Vercel Function; it emitted 2 (_render.func, api.func).",
+      ]);
+    });
+
+    it("fails when the function serves more than /agent, or not /agent", () => {
+      const files = goodDist();
+      const { config } = goodVercelOutput(files);
+      const routes = (config as { routes: Record<string, unknown>[] }).routes;
+      const extra = {
+        ...(config as object),
+        routes: [...routes, { src: "^/_image$", dest: "_render" }],
+      };
+      expect(only(files, "A11", undefined, output(extra))).toEqual([
+        "The function must serve ^/agent$ only; config.json sends ^/_image$, ^/agent$ to it.",
+      ]);
+      const none = { ...(config as object), routes: routes.filter((r) => r["dest"] !== "_render") };
+      expect(only(files, "A11", undefined, output(none))).toEqual([
+        "The function must serve ^/agent$ only; config.json sends nothing to it.",
+      ]);
+    });
+
+    it("fails a page served without its clean URL", () => {
+      const files = goodDist();
+      const { config } = goodVercelOutput(files);
+      const overrides = { ...(config as { overrides: object }).overrides } as Record<
+        string,
+        unknown
+      >;
+      delete overrides["humans.html"];
+      expect(only(files, "A11", undefined, output({ ...(config as object), overrides }))).toEqual([
+        'config.json must serve humans.html at /humans (an "overrides" entry).',
+      ]);
     });
   });
 });

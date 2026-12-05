@@ -1,10 +1,16 @@
 // Serves a built `dist/` the way Vercel does with `cleanUrls` and no trailing slash,
 // so the accessibility and performance checks see what production serves.
+// `/agent` runs the real handler on the answer table the build embedded in `index.html`,
+// standing in for the Vercel Function.
 // Usage: node scripts/static-server.ts <dir> <port>
 import { readFile, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import { Readable } from "node:stream";
 import { gzipSync } from "node:zlib";
+
+import type { AnswerTable } from "../src/agent/commands.ts";
+import { handleAgentRequest } from "../src/lib/agent-endpoint.ts";
 
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
@@ -60,10 +66,38 @@ async function send(
   res.end(req.method === "HEAD" ? undefined : body);
 }
 
+/** The answer table the build embedded in `index.html` for the prompt. */
+export async function embeddedAnswers(root: string): Promise<AnswerTable> {
+  const html = await readFile(join(root, "index.html"), "utf8").catch(() => "");
+  const json = /<script[^>]*\bid="answers"[^>]*>([\s\S]*?)<\/script>/.exec(html)?.[1];
+  return json ? (JSON.parse(json) as AnswerTable) : {};
+}
+
+/** Answers `/agent` as the function does, from the embedded table. */
+async function agent(root: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const method = req.method ?? "GET";
+  const body = method === "GET" || method === "HEAD" ? null : Readable.toWeb(req);
+  const request = new Request(new URL(req.url ?? "/agent", "http://localhost"), {
+    method,
+    headers: req.headers as Record<string, string>,
+    ...(body ? { body: body as ReadableStream<Uint8Array>, duplex: "half" } : {}),
+  } as RequestInit);
+  const response = await handleAgentRequest(request, {
+    table: await embeddedAnswers(root),
+    help: "# POST /agent\n\nThe local stand-in for the function: see /llms.txt.",
+    rateLimited: () => Promise.resolve(false),
+  });
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
+
 export function serve(dir: string, port: number) {
   const root = resolve(dir);
   return createServer((req, res) => {
     void (async () => {
+      if (new URL(req.url ?? "/", "http://localhost").pathname === "/agent") {
+        return agent(root, req, res);
+      }
       if (req.method !== "GET" && req.method !== "HEAD") {
         res.writeHead(405, { allow: "GET, HEAD" }).end();
         return;

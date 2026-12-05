@@ -23,7 +23,9 @@
     "smoke": "node scripts/smoke.ts"
   },
   "dependencies": {
+    "@astrojs/vercel": "12.0.0",
     "@vercel/agent-readability": "0.7.0",
+    "@vercel/firewall": "1.2.6",
     "@vercel/functions": "3.12.1",
     "astro": "7.4.14",
     "yaml": "2.9.1"

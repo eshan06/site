@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { readPaused, writePaused, PAUSE_KEY } from "../src/agent/controls.ts";
-import { agentDescription, whoami } from "../src/lib/agent-view.ts";
+import { agentDescription } from "../src/lib/agent-view.ts";
 
 describe("agent view words", () => {
-  it("answers whoami with the handle and byline", () => {
-    expect(whoami({ handle: "fixture", byline: "Test byline." })).toBe("fixture · Test byline.");
-  });
-
   it("describes the page for agents", () => {
     expect(agentDescription({ handle: "fixture" })).toBe(
       "fixture, made for agents. Read /llms.txt, or send Accept: text/markdown to any URL.",

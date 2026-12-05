@@ -179,12 +179,17 @@ export function routeGraph(input: RouteGraphInput): Graph {
 }
 
 /**
- * The graph as text safe inside `<script type="application/ld+json">`: `<`, `>`, and `&` are
- * escaped, so no value can close the element early.
+ * JSON as text safe inside a `<script>` element: `<`, `>`, and `&` are escaped,
+ * so no value can close the element early.
  */
-export function serializeJsonLd(graph: Graph): string {
-  return JSON.stringify(graph).replace(
+export function serializeJson(value: unknown): string {
+  return JSON.stringify(value).replace(
     /[<>&\u2028\u2029]/g,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
+}
+
+/** The graph as text safe inside `<script type="application/ld+json">`. */
+export function serializeJsonLd(graph: Graph): string {
+  return serializeJson(graph);
 }

@@ -124,6 +124,10 @@ describe("llmsTxt", () => {
         "- [New \\[beta\\]](https://site.example/projects/new.md): About New [beta].",
         "- [Old](https://site.example/projects/old.md): About Old.",
         "",
+        "## Talk to it",
+        "",
+        "- [POST /agent](https://site.example/agent): One command in, such as `whoami`, Markdown out; GET lists the commands",
+        "",
         "## Elsewhere",
         "",
         "- [github.com/eshan06](https://github.com/eshan06)",
@@ -138,7 +142,7 @@ describe("llmsTxt", () => {
   });
 
   it("says so when there are no projects, and counts one project in the singular", () => {
-    expect(llmsTxt(input())).toContain("## Projects\n\nNo projects yet.\n\n## Elsewhere");
+    expect(llmsTxt(input())).toContain("## Projects\n\nNo projects yet.\n\n## Talk to it");
     expect(llmsTxt(input([project("one", "One", 2025)]))).toContain("1 project, newest first.");
   });
 
