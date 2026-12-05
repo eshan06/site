@@ -39,13 +39,6 @@ export async function getAgentFileInput(site: URL | undefined): Promise<AgentFil
   };
 }
 
-/** The JSON-LD graph of the route at `path`. `site` is Astro's `site` config. */
-export async function getRouteJsonLd(path: string, site: URL | undefined): Promise<Graph> {
-  const route = (await getRoutes()).find((candidate) => candidate.path === path);
-  if (!route) throw new Error(`The route table has no ${path} route.`);
-  return route.toJsonLd(siteOrigin(site));
-}
-
 /** The JSON-LD graph of a page that is not a route, such as the 404: the owner and the site. */
 export async function getSiteJsonLd(site: URL | undefined): Promise<Graph> {
   const projects = publishedProjects(await getCollection("projects"));

@@ -9,6 +9,6 @@ export default defineConfig({
   site: "https://fixture.example",
   output: "static",
   trailingSlash: "never",
-  build: { format: "file" },
+  build: { format: "file", inlineStylesheets: "always" },
   integrations: [placeholderGuard()],
 });

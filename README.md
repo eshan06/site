@@ -4,6 +4,8 @@ Eshan's personal site, built agent-first.
 Agents are the primary readers: the site publishes `llms.txt`, `llms-full.txt`, a Markdown version of every page, and JSON-LD describing its owner as a schema.org `Person`.
 Humans get a playful, distinctive view on top of the same content.
 
+`/` is the agent view: `# eshan06`, "made for agents", how to read the site, and an agent prompt, on deep blue.
+Without JavaScript it links `/humans`, `/llms.txt`, and `/index.md` in place of the prompt.
 `/humans`, every `/projects/<slug>` page, and the 404 are the human view: plain black serif text on white in one column, with no JavaScript.
 
 It is a static [Astro](https://astro.build) site deployed on [Vercel](https://vercel.com).
@@ -66,7 +68,7 @@ The graph never carries an `email`, `telephone`, or `address` key.
 | `npm run build:fixture`  | Build the test fixture site in `tests/fixtures/site`.            |
 | `npm run check:agent`    | Check the agent files and JSON-LD in `dist/`.                    |
 | `npm run check:a11y`     | Run Playwright and axe-core on the built pages.                  |
-| `npm run check:perf`     | Run Lighthouse CI with the human-page budget.                    |
+| `npm run check:perf`     | Run Lighthouse CI with the `/` and human-page budgets.           |
 | `npm run smoke -- <url>` | Check the headers a deployment serves.                           |
 
 Run `npm run build` before `check:public`, `check:agent`, `check:a11y`, or `check:perf`.

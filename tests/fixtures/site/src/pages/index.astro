@@ -1,19 +1,6 @@
 ---
-import DiscoveryLinks from "../../../../../src/components/DiscoveryLinks.astro";
-import JsonLd from "../../../../../src/components/JsonLd.astro";
-import { twinPathFor } from "../../../../../src/lib/route-table.ts";
-import { getRouteJsonLd } from "../../../../../src/lib/routes.ts";
-
-const jsonLd = await getRouteJsonLd("/", Astro.site);
+// The real agent view, built against the fixture content.
+import AgentView from "../../../../../src/views/AgentView.astro";
 ---
 
-<html lang="en">
-  <head>
-    <title>fixture</title>
-    <DiscoveryLinks twinPath={twinPathFor("/")} />
-    <JsonLd graph={jsonLd} />
-  </head>
-  <body>
-    <h1>fixture</h1>
-  </body>
-</html>
+<AgentView />
