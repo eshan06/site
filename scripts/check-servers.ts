@@ -2,14 +2,17 @@
 // the real build, and the test fixture, whose content holds a confirmed project page.
 // Each check run binds both servers to free ports the OS picks, so two runs never collide,
 // and hands their addresses to its consumers through the environment.
+import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
 import { serve } from "./static-server.ts";
 
 export const SITE_DIST = "dist";
-export const FIXTURE_DIST = "tests/fixtures/site/dist";
 
 /** The fixture's one confirmed project. */
 export const FIXTURE_PROJECT = "/projects/confirmed-project";
@@ -35,9 +38,31 @@ async function listen(dir: string): Promise<{ server: Server; url: string }> {
   return { server, url: `http://${address}:${port}` };
 }
 
-/** Serves the site and the fixture on free ports and returns their addresses. */
+/** Builds the fixture into `outDir`, with a cache directory of its own, so concurrent runs share no build files. */
+async function buildFixture(workDir: string, outDir: string): Promise<void> {
+  const child = spawn(
+    "npx",
+    ["--no-install", "astro", "build", "--root", "tests/fixtures/site", "--outDir", outDir],
+    {
+      stdio: "inherit",
+      env: { ...process.env, FIXTURE_CACHE_DIR: join(workDir, "cache") },
+    },
+  );
+  const [code] = (await once(child, "exit")) as [number | null];
+  if (code !== 0) throw new Error(`The fixture build failed with exit status ${code}.`);
+}
+
+/** Builds the fixture, serves it and the site on free ports, and returns their addresses. */
 export async function startCheckServers(): Promise<CheckServers> {
-  const [site, fixture] = await Promise.all([listen(SITE_DIST), listen(FIXTURE_DIST)]);
+  const workDir = await mkdtemp(join(tmpdir(), "check-fixture-"));
+  const fixtureDist = join(workDir, "dist");
+  try {
+    await buildFixture(workDir, fixtureDist);
+  } catch (error) {
+    await rm(workDir, { recursive: true, force: true });
+    throw error;
+  }
+  const [site, fixture] = await Promise.all([listen(SITE_DIST), listen(fixtureDist)]);
   return {
     siteUrl: site.url,
     fixtureUrl: fixture.url,
@@ -47,6 +72,7 @@ export async function startCheckServers(): Promise<CheckServers> {
           (server) => new Promise((resolve) => server.close(resolve)),
         ),
       );
+      await rm(workDir, { recursive: true, force: true });
     },
   };
 }

@@ -1,6 +1,6 @@
 // `npm run check:a11y`: serves the built site and the built fixture on free ports,
 // then runs Playwright against them (see `playwright.config.ts`).
-// Run `npm run build` first; the npm script builds the fixture itself.
+// Run `npm run build` first; the check builds the fixture itself.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";

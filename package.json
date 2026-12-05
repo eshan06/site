@@ -17,8 +17,8 @@
     "test": "vitest run",
     "check:public": "node scripts/check-public.ts",
     "build:fixture": "astro build --root tests/fixtures/site",
-    "check:a11y": "npm run build:fixture && node scripts/check-a11y.ts",
-    "check:perf": "npm run build:fixture && node scripts/check-perf.ts",
+    "check:a11y": "node scripts/check-a11y.ts",
+    "check:perf": "node scripts/check-perf.ts",
     "check:agent": "node scripts/check-agent.ts",
     "smoke": "node scripts/smoke.ts"
   },

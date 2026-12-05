@@ -2,7 +2,7 @@
 // against the built site and the built fixture, served as Vercel serves them on free ports.
 // `lighthouserc.json` names the servers `{site}` and `{fixture}`; this script fills in their addresses.
 // Each run collects in its own temp directory and writes reports to its own subdirectory, so runs never share files.
-// Run `npm run build` first; the npm script builds the fixture itself.
+// Run `npm run build` first; the check builds the fixture itself.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
