@@ -53,4 +53,5 @@ See `AGENTS.md` for the public content rule every change must follow.
 It fails on a link to any `github.com/eshan06/<repo>` that is not the repository of a project with `confirmed: true`, on an email address or phone number, and on any name in `scripts/public-denylist.json`.
 The denylist holds only SHA-256 hashes, so the names it bans never appear in this repository.
 A name matches however it is cased, spaced, or hyphenated.
+A name can have at most four words, and `--hash` refuses a longer one.
 To ban a name, add the hash that `node scripts/check-public.ts --hash '<name>'` prints.
