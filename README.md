@@ -33,15 +33,25 @@ Once `profile.yaml` sets `launched: true`, a production build (`VERCEL_ENV=produ
 
 ## Commands
 
-| Command             | What it does                          |
-| ------------------- | ------------------------------------- |
-| `npm run dev`       | Start the local dev server.           |
-| `npm run build`     | Build the static site into `dist/`.   |
-| `npm run preview`   | Serve the built site locally.         |
-| `npm run lint`      | Run ESLint and the Prettier check.    |
-| `npm run format`    | Format every file with Prettier.      |
-| `npm run typecheck` | Run `astro check` and `tsc --noEmit`. |
-| `npm test`          | Run the Vitest suite.                 |
+| Command                | What it does                                                     |
+| ---------------------- | ---------------------------------------------------------------- |
+| `npm run dev`          | Start the local dev server.                                      |
+| `npm run build`        | Build the static site into `dist/`.                              |
+| `npm run preview`      | Serve the built site locally.                                    |
+| `npm run lint`         | Run ESLint and the Prettier check.                               |
+| `npm run format`       | Format every file with Prettier.                                 |
+| `npm run typecheck`    | Run `astro check` and `tsc --noEmit`.                            |
+| `npm test`             | Run the Vitest suite.                                            |
+| `npm run check:public` | Scan the content and the built site for the public content rule. |
 
-Pull requests run lint, typecheck, tests, and the build in CI.
+Pull requests run lint, typecheck, tests, the build, and `npm run check:public` in CI.
 See `AGENTS.md` for the public content rule every change must follow.
+
+## Public content guard
+
+`npm run check:public` scans `src/content/` and the built `dist/`, so run it after `npm run build`.
+It fails on a link to any `github.com/eshan06/<repo>` that is not the repository of a project with `confirmed: true`, on an email address or phone number, and on any name in `scripts/public-denylist.json`.
+The denylist holds only SHA-256 hashes, so the names it bans never appear in this repository.
+A name matches however it is cased, spaced, or hyphenated.
+A name can have at most four words, and `--hash` refuses a longer one.
+To ban a name, add the hash that `node scripts/check-public.ts --hash '<name>'` prints.

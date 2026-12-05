@@ -14,7 +14,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "astro check && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:public": "node scripts/check-public.ts"
   },
   "dependencies": {
     "astro": "7.4.14",
