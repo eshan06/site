@@ -2,12 +2,14 @@
 // tests prove what a deploy does with bad content, unconfirmed projects, and placeholders.
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { afterAll, describe, expect, it } from "vitest";
+
+import { runAgentChecks } from "../scripts/agent-checks.ts";
 
 const run = promisify(execFile);
 
@@ -95,6 +97,47 @@ describe("content build", () => {
   it("fails when the profile file cannot be parsed", async () => {
     const files = { "src/content/profile.yaml": "name: [unclosed\n" };
     await expect(buildFixture("unparsable-profile", { files })).rejects.toThrow(/profile\.yaml/);
+  });
+});
+
+/** Every text file the agent checks read, keyed by POSIX path relative to `dist`. */
+async function readDist(dist: string): Promise<Map<string, string>> {
+  const entries = await readdir(dist, { recursive: true, withFileTypes: true });
+  const files = new Map<string, string>();
+  for (const entry of entries) {
+    if (!entry.isFile() || !/\.(?:html|md|txt|xml)$/.test(entry.name)) continue;
+    const path = join(entry.parentPath, entry.name);
+    files.set(relative(dist, path).split(sep).join("/"), await readFile(path, "utf8"));
+  }
+  return files;
+}
+
+describe("agent files in a real build", () => {
+  it("writes a twin for every page and llms files that pass check:agent", async () => {
+    const { dist } = await buildFixture("agent-files");
+    const files = await readDist(dist);
+
+    expect([...files.keys()].filter((file) => /\.(?:md|txt)$/.test(file)).sort()).toEqual([
+      "index.md",
+      "llms-full.txt",
+      "llms.txt",
+      "projects/confirmed-project.md",
+    ]);
+    const twin = files.get("projects/confirmed-project.md") ?? "";
+    expect(twin).toMatch(
+      /^---\ntitle: Confirmed Project\nurl: https:\/\/fixture\.example\/projects\/confirmed-project\n/,
+    );
+    expect(twin).toContain("Body of the confirmed fixture project.");
+    expect(files.get("llms.txt")).toContain(
+      "- [Confirmed Project](https://fixture.example/projects/confirmed-project.md): A confirmed fixture project.",
+    );
+    expect(files.get("llms-full.txt")).not.toContain("Draft Project");
+
+    const vercelJson = JSON.parse(
+      await readFile(fileURLToPath(new URL("../vercel.json", import.meta.url)), "utf8"),
+    ) as unknown;
+    const results = runAgentChecks({ files, vercelJson, site: "https://fixture.example" });
+    expect(Object.fromEntries(results)).toEqual({ A1: [], A2: [], A3: [], A4: [], A7: [] });
   });
 });
 

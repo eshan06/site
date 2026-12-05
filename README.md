@@ -31,17 +31,31 @@ Values written as `{{captain: ...}}` are placeholders.
 Every build warns while any remain.
 Once `profile.yaml` sets `launched: true`, a production build (`VERCEL_ENV=production`) fails while any remain.
 
+## Agent files
+
+The build writes the files agents read, all from the route table in `src/lib/route-table.ts`:
+
+- a Markdown twin of every page at its URL plus `.md` (`/` and `/humans` share `/index.md`), each with YAML frontmatter and a link back to `llms.txt`;
+- `llms.txt`, the site index for agents, and `llms-full.txt`, every twin in one file;
+- `robots.txt`, which names AI agents with a `Content-Signal` line, and `sitemap.xml`.
+
+Every HTML page links its twin and `llms.txt` in `<head>` through `src/components/DiscoveryLinks.astro`.
+`vercel.json` sets the Markdown and plain text headers.
+`npm run check:agent` checks the built site, and the Preview smoke workflow checks the headers of every successful Vercel deployment.
+
 ## Commands
 
-| Command             | What it does                          |
-| ------------------- | ------------------------------------- |
-| `npm run dev`       | Start the local dev server.           |
-| `npm run build`     | Build the static site into `dist/`.   |
-| `npm run preview`   | Serve the built site locally.         |
-| `npm run lint`      | Run ESLint and the Prettier check.    |
-| `npm run format`    | Format every file with Prettier.      |
-| `npm run typecheck` | Run `astro check` and `tsc --noEmit`. |
-| `npm test`          | Run the Vitest suite.                 |
+| Command                  | What it does                                                  |
+| ------------------------ | ------------------------------------------------------------- |
+| `npm run dev`            | Start the local dev server.                                   |
+| `npm run build`          | Build the static site into `dist/`.                           |
+| `npm run preview`        | Serve the built site locally.                                 |
+| `npm run lint`           | Run ESLint and the Prettier check.                            |
+| `npm run format`         | Format every file with Prettier.                              |
+| `npm run typecheck`      | Run `astro check` and `tsc --noEmit`.                         |
+| `npm test`               | Run the Vitest suite.                                         |
+| `npm run check:agent`    | Check the agent files in `dist/` (run after `npm run build`). |
+| `npm run smoke -- <url>` | Check the headers a deployment serves.                        |
 
-Pull requests run lint, typecheck, tests, and the build in CI.
+Pull requests run lint, typecheck, tests, the build, and `check:agent` in CI.
 See `AGENTS.md` for the public content rule every change must follow.

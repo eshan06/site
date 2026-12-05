@@ -1,4 +1,5 @@
 ---
+import DiscoveryLinks from "../../../../../../src/components/DiscoveryLinks.astro";
 import { getRoutes, type Route } from "../../../../../../src/lib/routes.ts";
 
 export async function getStaticPaths() {
@@ -11,5 +12,13 @@ export async function getStaticPaths() {
 const { route } = Astro.props as { route: Route };
 ---
 
-<h1>{route.title}</h1>
-<pre>{route.toMarkdown()}</pre>
+<html lang="en">
+  <head>
+    <title>{route.title}</title>
+    <DiscoveryLinks path={route.path} />
+  </head>
+  <body>
+    <h1>{route.title}</h1>
+    <pre>{route.toMarkdown()}</pre>
+  </body>
+</html>

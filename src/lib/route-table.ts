@@ -41,7 +41,7 @@ export function twinPathFor(path: string): string {
 }
 
 /** Escapes text so it reads literally inside Markdown link text. */
-function linkText(text: string): string {
+export function linkText(text: string): string {
   return text.replace(/[\\[\]]/g, (char) => `\\${char}`);
 }
 
