@@ -1,13 +1,15 @@
 # The one place the owner's profile is written.
-# Each value in double braces that starts with "captain" is a placeholder the owner replaces before launch.
 # Never add an email address, phone number, or street address (see AGENTS.md).
-name: "{{captain: full name}}"
+name: Eshan Shah
 handle: eshan06
-byline: "{{captain: one-line bio}}"
-tagline: "{{captain: one sentence about who this is}}"
-intro: "{{captain: two or three sentences for the human view}}"
+byline: Computer science and math at Vanderbilt University.
+intro: >-
+  I build full products end to end, from a classroom focus app for iPhone, Android, and the web
+  to an AI support copilot that cites its sources.
+affiliation: Vanderbilt University
 sameAs:
   - https://github.com/eshan06
+  - https://www.linkedin.com/in/eshan-shah1/
 avatar: https://github.com/eshan06.png
 # Set to true only when every placeholder is replaced: production builds then fail on any placeholder.
 launched: false
