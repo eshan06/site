@@ -44,22 +44,33 @@ const { title, handle, description, twinPath, footLinks = [] } = Astro.props;
       <slot />
       <p class="grey foot">
         {twinPath && (
-          <>
-            Also as Markdown: <a href={twinPath}>{twinPath}</a> ·{" "}
-          </>
+          <span>
+            Also as Markdown: <a href={twinPath}>{twinPath}</a>
+          </span>
         )}
-        {footLinks.map((link) => (
+        {footLinks.map((link, i) => (
           <>
-            <a href={link.href}>{link.label}</a> ·{" "}
+            {(twinPath || i > 0) && " "}
+            <span class="keep">
+              {(twinPath || i > 0) && "· "}
+              <a href={link.href}>{link.label}</a>
+            </span>
           </>
-        ))}
-        <a href="/">← render for agents</a>
+        ))}{" "}
+        <span class="keep">
+          {(twinPath || footLinks.length > 0) && "· "}
+          <a href="/">← render for agents</a>
+        </span>
       </p>
     </main>
   </body>
 </html>
 
 <style is:global>
+  .foot .keep {
+    white-space: nowrap;
+  }
+
   html {
     background: #fff;
     color: #111;
@@ -148,6 +159,7 @@ const { title, handle, description, twinPath, footLinks = [] } = Astro.props;
 
   .foot {
     margin-top: 56px;
+    font-size: 16px;
   }
 
   .foot a {
