@@ -101,6 +101,8 @@ export function initPrompt(el: PromptElements, options: PromptOptions): void {
         headers: { "Content-Type": "text/plain; charset=utf-8" },
         body: command,
       });
+      const type = response.headers.get("Content-Type") ?? "";
+      if (!type.includes("text/markdown")) return "offline · try again";
       return await response.text();
     } catch {
       return "offline · try again";
