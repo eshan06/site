@@ -2,6 +2,7 @@
 // `/`, the agent view (approved prototype 05): everything but the moving render,
 // that is the header, the corner controls, and the agent prompt, which answers once `POST /agent` lands.
 import DiscoveryLinks from "../components/DiscoveryLinks.astro";
+import JsonLd from "../components/JsonLd.astro";
 import { getProfile } from "../lib/human-pages.ts";
 import {
   agentDescription,
@@ -11,7 +12,7 @@ import {
   PROMPT_PLACEHOLDER,
   whoami,
 } from "../lib/agent-view.ts";
-import { getRoutes } from "../lib/routes.ts";
+import { getRoutes, siteOrigin } from "../lib/routes.ts";
 import "../styles/agent.css";
 
 const profile = await getProfile();
@@ -28,6 +29,7 @@ if (!route) throw new Error("The route table has no / route.");
     <title>{route.title}</title>
     <meta name="description" content={agentDescription(profile)} />
     <DiscoveryLinks twinPath={route.twinPath} />
+    <JsonLd graph={route.toJsonLd(siteOrigin(Astro.site))} />
     <!-- Runs before first paint, so the prompt and pause show without a layout shift. -->
     <script is:inline>
       document.documentElement.classList.add("js");

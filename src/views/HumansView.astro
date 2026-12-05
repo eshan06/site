@@ -3,6 +3,7 @@
 import HumanPage from "../layouts/HumanPage.astro";
 import { getHumanHome } from "../lib/human-pages.ts";
 import { linkLabel } from "../lib/human-view.ts";
+import { siteOrigin } from "../lib/routes.ts";
 
 const { profile, route, projects } = await getHumanHome();
 ---
@@ -12,6 +13,7 @@ const { profile, route, projects } = await getHumanHome();
   handle={profile.handle}
   description={route.summary}
   twinPath={route.twinPath}
+  jsonLd={route.toJsonLd(siteOrigin(Astro.site))}
 >
   <h1>{profile.name}</h1>
   <p class="grey">

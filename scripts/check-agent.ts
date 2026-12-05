@@ -1,4 +1,4 @@
-// `npm run check:agent`: runs checks A1 to A4 and A7 on the built site in `dist/`.
+// `npm run check:agent`: runs checks A1 to A5 and A7 on the built site in `dist/`.
 // Run `npm run build` first, with the same environment, so the site origin matches.
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";

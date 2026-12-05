@@ -1,8 +1,11 @@
 ---
 // The plain text page every human-facing route shares: black serif text on white in one
 // 600 px column, "render for agents" in the top-right corner and again at the end.
-// No images, no motion, no JavaScript (approved prototype 05-humans).
+// No images, no motion, no JavaScript (approved prototype 05-humans); the JSON-LD graph is data.
+import type { Graph } from "schema-dts";
+
 import DiscoveryLinks from "../components/DiscoveryLinks.astro";
+import JsonLd from "../components/JsonLd.astro";
 import { documentTitle } from "../lib/human-view.ts";
 
 export interface FootLink {
@@ -19,9 +22,11 @@ interface Props {
   twinPath?: string | undefined;
   /** Links shown in the footer before "render for agents". */
   footLinks?: readonly FootLink[];
+  /** The page's schema.org graph. */
+  jsonLd: Graph;
 }
 
-const { title, handle, description, twinPath, footLinks = [] } = Astro.props;
+const { title, handle, description, twinPath, footLinks = [], jsonLd } = Astro.props;
 ---
 
 <!doctype html>
@@ -33,6 +38,7 @@ const { title, handle, description, twinPath, footLinks = [] } = Astro.props;
     <title>{documentTitle(title, handle)}</title>
     <meta name="description" content={description} />
     <DiscoveryLinks twinPath={twinPath} />
+    <JsonLd graph={jsonLd} />
   </head>
   <body>
     <nav class="back" aria-label="View">
