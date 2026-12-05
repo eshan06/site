@@ -10,4 +10,4 @@ sameAs:
   - https://www.linkedin.com/in/eshan-shah1/
 avatar: https://github.com/eshan06.png
 # Set to true only when every placeholder is replaced: production builds then fail on any placeholder.
-launched: false
+launched: true
