@@ -12,7 +12,7 @@ export const FIRST_COMMAND = "whoami";
 /** The commands, in the order `help` lists them. */
 export const COMMANDS = [
   ["whoami", "who runs this site"],
-  ["ls projects", "the projects, newest first"],
+  ["ls projects", "the projects"],
   ["open <slug>", "one project, such as `open {slug}`"],
   ["cat llms.txt", "the site index"],
   ["human", "the page for humans"],
@@ -46,7 +46,7 @@ export function buildAnswerTable(input: AgentFileInput): AnswerTable {
       projects.length === 0
         ? `No projects yet.\n\n${pathLink(site, home.twinPath)}`
         : [
-            `${projects.length} ${projects.length === 1 ? "project" : "projects"}, newest first:`,
+            `${projects.length} ${projects.length === 1 ? "project" : "projects"}:`,
             projects
               .map((route) => `[${linkText(slugOf(route))}](${absoluteUrl(site, route.twinPath)})`)
               .join(" · "),
