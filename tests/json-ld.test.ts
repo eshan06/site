@@ -25,10 +25,21 @@ const profile: Profile = {
   launched: false,
 };
 
+let nextOrder = 1;
+
+/** A confirmed project; each one gets its own `order` unless the test sets one. */
 function project(id: string, data: Partial<ProjectData> = {}): ProjectEntry {
   return {
     id,
-    data: { title: id, summary: `About ${id}.`, year: 2025, tags: [], confirmed: true, ...data },
+    data: {
+      title: id,
+      summary: `About ${id}.`,
+      order: nextOrder++,
+      year: 2025,
+      tags: [],
+      confirmed: true,
+      ...data,
+    },
   };
 }
 
@@ -110,8 +121,8 @@ describe("siteGraph", () => {
 
 describe("route graphs", () => {
   const projects = [
-    project("old", { title: "Old", year: 2023 }),
-    project("new", { title: "New", year: 2025 }),
+    project("old", { title: "Old", order: 2, year: 2023 }),
+    project("new", { title: "New", order: 1, year: 2025 }),
     project("hidden", { title: "Hidden", tags: ["secret-tag"], confirmed: false }),
   ];
 
@@ -190,6 +201,11 @@ describe("route graphs", () => {
     expect(code).not.toHaveProperty("codeRepository");
     expect(code).not.toHaveProperty("keywords");
     expect(code).not.toHaveProperty("targetProduct");
+  });
+
+  it("leaves out dateCreated when the project has no year", () => {
+    const graph = graphFor("/projects/undated", [project("undated", { year: undefined })]);
+    expect(nodeOf(graph, "SoftwareSourceCode")).not.toHaveProperty("dateCreated");
   });
 
   it("never mentions an unconfirmed project", () => {

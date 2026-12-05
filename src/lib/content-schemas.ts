@@ -31,7 +31,11 @@ export const projectSchema = z.strictObject({
   title: text,
   /** One line about the project. */
   summary: text,
-  year: z.int().min(2000).max(2100),
+  /** Where the project sits in every project list: 1 comes first. */
+  order: z.int().min(1),
+  /** The owner's role on the project, such as `Co-founder & CTO`. */
+  role: text.optional(),
+  year: z.int().min(2000).max(2100).optional(),
   repo: httpsUrl.optional(),
   live: httpsUrl.optional(),
   tags: z.array(text).default([]),
@@ -40,3 +44,26 @@ export const projectSchema = z.strictObject({
 });
 
 export type ProjectData = z.infer<typeof projectSchema>;
+
+/** A month written `YYYY-MM`, such as `2026-05`. */
+const month = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, "a month must be written YYYY-MM");
+
+/** One role from the owner's own work experience, as the owner wrote it. */
+export const experienceSchema = z
+  .strictObject({
+    company: text,
+    role: text,
+    /** The first month of the role. */
+    start: month,
+    /** The last month of the role. */
+    end: month,
+    /** City and region only; never a street address (see AGENTS.md). */
+    location: text,
+    bullets: z.array(text).min(1),
+  })
+  .refine((entry) => entry.start <= entry.end, {
+    message: "a role cannot end before it starts",
+    path: ["end"],
+  });
+
+export type ExperienceData = z.infer<typeof experienceSchema>;

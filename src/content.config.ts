@@ -2,7 +2,7 @@ import { defineCollection } from "astro:content";
 import { file, glob } from "astro/loaders";
 import { parse } from "yaml";
 
-import { profileSchema, projectSchema } from "./lib/content-schemas.ts";
+import { experienceSchema, profileSchema, projectSchema } from "./lib/content-schemas.ts";
 
 /** The one entry id of the `profile` collection. */
 export const PROFILE_ID = "profile";
@@ -20,4 +20,12 @@ const projects = defineCollection({
   schema: projectSchema,
 });
 
-export const collections = { profile, projects };
+const experience = defineCollection({
+  // `experience.yaml` keys each role by an id, such as `amazon`.
+  loader: file("src/content/experience.yaml", {
+    parser: (text) => parse(text) as Record<string, Record<string, unknown>>,
+  }),
+  schema: experienceSchema,
+});
+
+export const collections = { profile, projects, experience };

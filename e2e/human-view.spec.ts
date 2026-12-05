@@ -146,7 +146,7 @@ test.describe("human view", () => {
     await page.goto(`${FIXTURE_URL}/humans`);
     await expect(page.locator("h1")).toHaveText("Fixture Person");
     await expect(page.locator("main > p.grey").first()).toHaveText("fixture · Test byline.");
-    const projects = page.locator("main li");
+    const projects = page.locator("h2:text-is('Projects') + ul > li");
     await expect(projects).toHaveCount(1);
     await expect(projects.first()).toContainText("Confirmed Project 2025");
     await expect(projects.first()).toContainText("A confirmed fixture project.");
@@ -155,6 +155,22 @@ test.describe("human view", () => {
       "href",
       "https://github.com/eshan06",
     );
+  });
+
+  test("/humans lists the work experience above the projects", async ({ page }) => {
+    await page.goto(`${FIXTURE_URL}/humans`);
+    const headings = await page.locator("main h2").allTextContents();
+    expect(headings).toEqual(["Experience", "Projects", "Links"]);
+    const roles = page.locator("h2:text-is('Experience') + ul > li");
+    await expect(roles).toHaveCount(1);
+    await expect(roles.first()).toContainText("Fixture Role, Fixture Company");
+    await expect(roles.first().locator(".grey")).toHaveText(
+      "May 2025 - July 2025 · Fixture City, NJ",
+    );
+    await expect(roles.first().locator("ul.points > li")).toHaveText([
+      "Did one fixture thing.",
+      "Did a second fixture thing.",
+    ]);
   });
 
   test("a project page shows the project's details and body", async ({ page }) => {

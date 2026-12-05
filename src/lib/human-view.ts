@@ -20,9 +20,16 @@ export function linkLabel(url: string): string {
   return HOST_LABELS[host] ?? `${host}${pathname}`.replace(/\/$/, "");
 }
 
-/** The grey line under a project title: its year, then its tags. */
-export function projectMeta(data: Pick<ProjectData, "year" | "tags">): string {
-  return [String(data.year), ...data.tags].join(" · ");
+/** The grey line under a project title: the owner's role, the year, then the tags. */
+export function projectMeta(data: Pick<ProjectData, "role" | "year" | "tags">): string {
+  return [...projectListMeta(data), ...data.tags].join(" · ");
+}
+
+/** What `/humans` shows beside a project's name: the owner's role and the year, when known. */
+export function projectListMeta(data: Pick<ProjectData, "role" | "year">): string[] {
+  return [data.role, data.year === undefined ? undefined : String(data.year)].filter(
+    (part) => part !== undefined,
+  );
 }
 
 /** A page's `<title>`: the page's own title, then the site's name. */

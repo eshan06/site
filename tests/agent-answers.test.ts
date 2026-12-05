@@ -31,7 +31,7 @@ describe("buildAnswerTable", () => {
 
   it("lists the projects the route table publishes, linking each twin", () => {
     expect(table["ls projects"]).toBe(
-      `1 project, newest first:\n\n[alpha](${SITE}/projects/alpha.md)\n\nopen <slug> for one`,
+      `1 project:\n\n[alpha](${SITE}/projects/alpha.md)\n\nopen <slug> for one`,
     );
   });
 

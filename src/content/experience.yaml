@@ -1,0 +1,34 @@
+# The owner's own work experience, as the owner wrote it on the resume.
+# Each key is the role's id. Months are written YYYY-MM; pages list the newest role first.
+# Never add an email address, phone number, or street address (see AGENTS.md).
+amazon:
+  company: Amazon
+  role: Software Development Engineer Intern
+  start: "2026-05"
+  end: "2026-08"
+  location: Seattle, WA
+  bullets:
+    - Built Prime Video's reactive small-screen layout architecture, now serving over 1 million daily users.
+    - Benchmarked a state-driven overlay, cutting Time to First Frame by 4% and raising Zero Buffer Rate by 6%.
+    - Fixed memory leaks in player teardown, raising Zero Error Rate by 2% across multi-title viewing sessions.
+    - Aligned dependencies with 3 platform teams and shipped to production with zero release regressions.
+bain-capital:
+  company: Bain Capital
+  role: Software Engineer Intern
+  start: "2025-05"
+  end: "2025-07"
+  location: Boston, MA
+  bullets:
+    - Built a financial reports query engine and AWS-backed pipelines, cutting internal transfer latency by 95%.
+    - Parallelized ETL workloads with Python multiprocessing, raising throughput 5x on high-volume jobs.
+    - Built a data sync tool with selective updates that cut database query time from 6+ hours to 30 minutes.
+montclair-state-university:
+  company: Montclair State University
+  role: Machine Learning Researcher
+  start: "2023-06"
+  end: "2023-08"
+  location: Montclair, NJ
+  bullets:
+    - Built reinforcement learning models for ETF trading, tuning hyperparameters to stabilize training.
+    - Designed RL reward functions that priced in transaction costs and slippage, raising net returns by 12%.
+    - Cut training time by 40% with batching optimizations and GPU acceleration in PyTorch.
