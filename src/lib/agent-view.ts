@@ -11,13 +11,11 @@ export const PROMPT_LABEL = "POST /agent ›";
 /** The prompt's placeholder text. */
 export const PROMPT_PLACEHOLDER = "try help";
 
-/** The command the answer line shows before anything is typed. */
-export const FIRST_COMMAND = "whoami";
+/** The command a visitor types to leave for the human view. */
+export const HUMAN_COMMAND = "human";
 
-/** The answer to `whoami`: the handle, then the byline. */
-export function whoami(profile: Pick<Profile, "handle" | "byline">): string {
-  return `${profile.handle} · ${profile.byline}`;
-}
+/** The label on answers the scripted demo gives locally, without a request. */
+export const REPLAY_LABEL = "replay";
 
 /** The page's meta description. */
 export function agentDescription(profile: Pick<Profile, "handle">): string {

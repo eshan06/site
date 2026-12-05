@@ -2,6 +2,10 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import type { VercelOutput } from "../../scripts/agent-checks.ts";
+import { finishConfig } from "../../src/integrations/vercel-output.ts";
+import { agentHelp, buildAnswerTable } from "../../src/lib/agent-answers.ts";
+import type { AgentEndpoint } from "../../src/lib/agent-endpoint.ts";
 import {
   llmsFullTxt,
   llmsTxt,
@@ -9,6 +13,7 @@ import {
   sitemapXml,
   twinDocument,
   twinRoutes,
+  type AgentFileInput,
 } from "../../src/lib/agent-files.ts";
 import type { Profile } from "../../src/lib/content-schemas.ts";
 import { serializeJsonLd, siteGraph } from "../../src/lib/json-ld.ts";
@@ -26,7 +31,7 @@ export const VERCEL_JSON = JSON.parse(
   await readFile(fileURLToPath(new URL("../../vercel.json", import.meta.url)), "utf8"),
 ) as unknown;
 
-const profile: Profile = {
+export const profile: Profile = {
   name: "Fixture Person",
   handle: "fixture",
   byline: "Test byline.",
@@ -45,6 +50,21 @@ function project(id: string, title: string): ProjectEntry {
 }
 
 const PROJECTS = [project("alpha", "Alpha")];
+
+/** What the agent files and the `/agent` answers are built from, with one project. */
+export function agentInput(): AgentFileInput {
+  return { routes: buildRoutes({ profile, projects: PROJECTS }), profile, site: SITE };
+}
+
+/** The `/agent` endpoint the fixture builds, never rate limited unless told. */
+export function agentEndpoint(rateLimited = false): AgentEndpoint {
+  const input = agentInput();
+  return {
+    table: buildAnswerTable(input),
+    help: agentHelp(input),
+    rateLimited: () => Promise.resolve(rateLimited),
+  };
+}
 
 /** A `<script type="application/ld+json">` element holding a graph. */
 export function jsonLdScript(graph: unknown): string {
@@ -74,10 +94,26 @@ export function page(twin: string, path?: string): string {
   return `<!doctype html><html><head><title>t</title><link rel="alternate" type="text/markdown" href="${twin}"><link rel="describedby" href="/llms.txt">${jsonLdFor(path)}</head><body></body></html>`;
 }
 
+/** The `.vercel/output/` the adapter and `vercel-output` write for `files`: one function, for `/agent`. */
+export function goodVercelOutput(files: ReadonlyMap<string, string>): VercelOutput {
+  const adapterConfig = {
+    version: 3,
+    routes: [
+      { handle: "filesystem" },
+      { src: "^/_server-islands/([^/]+?)$", dest: "_render" },
+      { src: "^/_image$", dest: "_render" },
+      { src: "^/agent$", dest: "_render" },
+      { src: "^/.*$", dest: "/404.html", status: 404 },
+    ],
+  };
+  const html = [...files.keys()].filter((file) => file.endsWith(".html"));
+  return { functions: ["_render.func"], config: finishConfig(adapterConfig, html) };
+}
+
 /** A `dist/` built the way the site builds it, with one project. */
 export function goodDist(): Map<string, string> {
-  const routes = buildRoutes({ profile, projects: PROJECTS });
-  const input = { routes, profile, site: SITE };
+  const input = agentInput();
+  const { routes } = input;
   const files = new Map<string, string>([
     ["index.html", page("/index.md")],
     ["humans.html", page("/index.md", "/humans")],

@@ -2,8 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import middleware, { config } from "../middleware.ts";
 import { headersFor } from "../scripts/agent-checks.ts";
-import { MISSING_PAGE, deploymentOrigin, smoke, type Fetch } from "../scripts/preview-smoke.ts";
-import { SITE, VERCEL_JSON, goodDist } from "./support/built-site.ts";
+import {
+  MISSING_PAGE,
+  deploymentOrigin,
+  smoke,
+  smokeAgent,
+  UNKNOWN_COMMAND,
+  type Fetch,
+} from "../scripts/preview-smoke.ts";
+import { handleAgentRequest } from "../src/lib/agent-endpoint.ts";
+import { SITE, VERCEL_JSON, agentEndpoint, goodDist } from "./support/built-site.ts";
 
 const ORIGIN = "https://preview.example";
 
@@ -26,14 +34,16 @@ function fileFor(pathname: string): string {
  * Serves a built site the way Vercel does: the Routing Middleware on paths its matcher takes,
  * `cleanUrls` paths, a default Content-Type by extension, the `vercel.json` headers on top, then
  * the headers a middleware rewrite adds; a missing file gets `404.html` with status 404.
+ * `/agent` goes to the function.
  */
 function vercel(
   files: Map<string, string>,
   vercelJson: unknown = VERCEL_JSON,
-  { runMiddleware = true } = {},
+  { runMiddleware = true, endpoint = agentEndpoint() } = {},
 ): Fetch {
   return async (url, init) => {
     let { pathname } = new URL(url);
+    if (pathname === "/agent") return handleAgentRequest(new Request(url, init), endpoint);
     const extra = new Headers();
     if (runMiddleware && MATCHER.test(pathname)) {
       const result = middleware(new Request(url, init));
@@ -118,7 +128,8 @@ describe("smoke", () => {
     const real = vercel(goodDist());
     /** Serves Markdown whenever the header names it, and appends `.md` to any path. */
     const careless: Fetch = async (url, init) => {
-      if (!init?.headers?.["accept"]?.includes("text/markdown")) return real(url, init);
+      if (!new Headers(init?.headers).get("accept")?.includes("text/markdown"))
+        return real(url, init);
       const { pathname } = new URL(url);
       const twin = pathname === "/" || pathname === "/humans" ? "/index.md" : `${pathname}.md`;
       return real(new URL(twin, url).href);
@@ -162,5 +173,86 @@ describe("smoke", () => {
     const files = goodDist();
     files.delete("llms.txt");
     expect(await smoke(ORIGIN, vercel(files))).toEqual(["/llms.txt: status 404, expected 200."]);
+  });
+});
+
+describe("smokeAgent", () => {
+  const ORIGIN_ = "https://preview.example";
+
+  it("passes the real handler and logs each call", async () => {
+    const lines: string[] = [];
+    expect(
+      await smokeAgent(ORIGIN_, vercel(goodDist()), (line) => lines.push(line), "fixture"),
+    ).toEqual([]);
+    expect(lines).toEqual([
+      "200 GET /agent  content-type: text/markdown; charset=utf-8",
+      "200 POST /agent whoami  content-type: text/markdown; charset=utf-8",
+      "404 POST /agent unknown  content-type: text/markdown; charset=utf-8",
+      "413 POST /agent too long  content-type: text/markdown; charset=utf-8",
+      "405 PUT /agent  content-type: text/markdown; charset=utf-8",
+    ]);
+  });
+
+  it("fails an endpoint that echoes input, ignores the cap, or answers every method", async () => {
+    const sloppy: Fetch = async (_url, init) => {
+      const body = typeof init?.body === "string" ? init.body : "";
+      return new Response(`you said ${body}`, {
+        headers: { "content-type": "text/markdown; charset=utf-8" },
+      });
+    };
+    expect(await smokeAgent(ORIGIN_, sloppy, undefined, "fixture")).toEqual([
+      'GET /agent: Cache-Control is "", expected public.',
+      "GET /agent: the command list does not name whoami.",
+      "POST /agent whoami: the answer does not name fixture.",
+      "POST /agent whoami: the answer does not link /index.md.",
+      "POST /agent unknown: status 200, expected 404.",
+      "POST /agent too long: status 200, expected 413.",
+      "PUT /agent: status 200, expected 405.",
+    ]);
+  });
+
+  it("fails a 404 that echoes the command", async () => {
+    const echo: Fetch = async (url, init) =>
+      init?.body === UNKNOWN_COMMAND
+        ? new Response(`not found: ${UNKNOWN_COMMAND}`, {
+            status: 404,
+            headers: { "content-type": "text/markdown; charset=utf-8" },
+          })
+        : handleAgentRequest(new Request(url, init), agentEndpoint());
+    expect(await smokeAgent(ORIGIN_, echo)).toEqual([
+      "POST /agent unknown: the answer echoes the input.",
+    ]);
+  });
+
+  it("accepts the public Cache-Control Vercel sends after keeping s-maxage for its CDN", async () => {
+    // What the real preview answered: Vercel strips s-maxage from the client's copy.
+    const stripped: Fetch = async (url, init) => {
+      const response = await handleAgentRequest(new Request(url, init), agentEndpoint());
+      const headers = new Headers(response.headers);
+      if (init?.method === "GET") headers.set("cache-control", "public");
+      return new Response(await response.text(), { status: response.status, headers });
+    };
+    expect(await smokeAgent(ORIGIN_, stripped, undefined, "fixture")).toEqual([]);
+  });
+
+  it("fails a command list the CDN may not share", async () => {
+    const private_: Fetch = async (url, init) => {
+      const response = await handleAgentRequest(new Request(url, init), agentEndpoint());
+      const headers = new Headers(response.headers);
+      if (init?.method === "GET") headers.set("cache-control", "no-store");
+      return new Response(await response.text(), { status: response.status, headers });
+    };
+    expect(await smokeAgent(ORIGIN_, private_, undefined, "fixture")).toEqual([
+      'GET /agent: Cache-Control is "no-store", expected public.',
+    ]);
+  });
+
+  it("is part of the deployment smoke test", async () => {
+    const files = goodDist();
+    const missing: Fetch = async (url, init) =>
+      new URL(url).pathname === "/agent"
+        ? new Response("not found", { status: 404 })
+        : vercel(files)(url, init);
+    expect(await smoke(ORIGIN, missing)).toContain("GET /agent: status 404, expected 200.");
   });
 });

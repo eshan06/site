@@ -3,7 +3,7 @@
 //
 // The loop runs only while every gate is open: motion allowed (not reduced), not paused,
 // the tab visible, and the canvas on screen. Otherwise the last frame stays on the canvas.
-import { measureLayout, type Layout } from "./layout.ts";
+import { measureFit, measureLayout, type Layout } from "./layout.ts";
 import { createPainter, paint, type Painter } from "./paint.ts";
 import { createGrid, fadeGlow, raster, type Grid } from "./raster.ts";
 import { buildShapes, sampleCounts, type Shapes } from "./shapes.ts";
@@ -69,15 +69,38 @@ function run(
 
   function layout(): void {
     lay = measureLayout(el.bg, ctx, el.glow, el.header, el.talk);
-    const { nt, nu } = sampleCounts(lay.fit.fitR);
-    if (!shapes || shapes.nt !== nt || shapes.nu !== nu) shapes = buildShapes(nt, nu, rand);
-    motion.resizeTube(state, nt);
+    sample();
     grid = createGrid(lay.w, lay.h, lay.cw, lay.ch);
     painter = createPainter(grid.cols);
     resetStars(stars, lay.w, lay.h, rand);
+    placeSky();
+    // Resizing a canvas clears it, so a frozen render draws its frame again.
+    if (!raf) draw();
+  }
+
+  /** Samples the knots as densely as the render's size needs. */
+  function sample(): void {
+    const { nt, nu } = sampleCounts(lay.fit.fitR);
+    if (!shapes || shapes.nt !== nt || shapes.nu !== nu) shapes = buildShapes(nt, nu, rand);
+    motion.resizeTube(state, nt);
+  }
+
+  /** Centres the sky gradient on the render. */
+  function placeSky(): void {
     el.root.style.setProperty("--cx", `${lay.fit.cx.toFixed(0)}px`);
     el.root.style.setProperty("--cy-pos", `${lay.fit.cy.toFixed(0)}px`);
-    // Resizing a canvas clears it, so a frozen render draws its frame again.
+  }
+
+  /**
+   * The header or the prompt changed size, such as when an answer arrives: fit the render into
+   * the new free space, keeping the canvases, the grid, and the stars.
+   */
+  function refit(): void {
+    const next = measureFit(lay.w, lay.h, el.header, el.talk);
+    if (next.cx === lay.fit.cx && next.cy === lay.fit.cy && next.fitR === lay.fit.fitR) return;
+    lay = { ...lay, fit: next };
+    sample();
+    placeSky();
     if (!raf) draw();
   }
 
@@ -127,6 +150,12 @@ function run(
     cancelAnimationFrame(rq);
     rq = requestAnimationFrame(layout);
   });
+  const boxes = new ResizeObserver(() => {
+    // A window resize lays everything out again anyway.
+    if (innerWidth !== lay.w || innerHeight !== lay.h) return;
+    cancelAnimationFrame(rq);
+    rq = requestAnimationFrame(refit);
+  });
   document.addEventListener("visibilitychange", () => {
     hidden = document.hidden;
     sync();
@@ -161,6 +190,8 @@ function run(
   };
 
   layout();
+  boxes.observe(el.header);
+  boxes.observe(el.talk);
   setStill(still);
   return engine;
 }

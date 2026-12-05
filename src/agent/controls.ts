@@ -1,5 +1,4 @@
-// The agent view's controls before the real prompt lands:
-// the pause toggle, which freezes the render, and a prompt that does nothing yet.
+// The agent view's pause toggle, which freezes the render and the prompt's replay.
 
 /** The session storage key that keeps the pause toggle's state for the session. */
 export const PAUSE_KEY = "eshan06:paused";
@@ -51,9 +50,4 @@ export function initPause(
     apply(paused);
     writePaused(storage, paused);
   });
-}
-
-/** Keeps the prompt on the page until `POST /agent` exists to answer it. */
-export function initPrompt(form: HTMLFormElement): void {
-  form.addEventListener("submit", (event) => event.preventDefault());
 }

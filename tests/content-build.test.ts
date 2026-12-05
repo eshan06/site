@@ -143,11 +143,23 @@ describe("content build", { timeout: BUILD_TIMEOUT_MS }, () => {
     expect(order.every((index) => index > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
 
-    // The prompt and its quiet answer line, answering whoami from the profile.
+    // The prompt and its quiet answer line, showing the replay's whoami from the answer table.
     expect(html).toContain('<label for="cmd">POST /agent ›</label>');
-    expect(html).toContain('<p class="re" aria-live="off">');
-    expect(html).toContain('<span class="q">› whoami</span>');
-    expect(html).toContain('<span class="a">fixture · Test byline.</span>');
+    expect(html).toContain('<div class="re" aria-live="off">');
+    expect(html).toContain('<p class="q"><span class="tag">replay</span> › whoami</p>');
+    expect(html).toContain("<p>Test byline.</p>");
+    expect(html).toContain('<a href="https://fixture.example/index.md">/index.md</a>');
+    // The answer line follows the prompt in the markup, so focus reaches its links after it.
+    expect(html.indexOf('<input id="cmd"')).toBeLessThan(html.indexOf('<div class="re"'));
+    // The whole answer table rides along for the replay, as JSON that cannot close its element.
+    const answers = /<script type="application\/json" id="answers">([^<]*)<\/script>/.exec(
+      html,
+    )?.[1];
+    const table = JSON.parse(answers ?? "{}") as Record<string, string>;
+    expect(Object.keys(table)).toEqual(
+      expect.arrayContaining(["whoami", "ls projects", "cat llms.txt", "human", "help"]),
+    );
+    expect(table["whoami"]).toContain("Test byline.");
 
     // The render engine draws on two canvases that assistive technology skips.
     expect(html).toContain('<canvas id="bg" aria-hidden="true"></canvas>');
@@ -232,8 +244,17 @@ describe("agent files in a real build", { timeout: BUILD_TIMEOUT_MS }, () => {
     const vercelJson = JSON.parse(
       await readFile(fileURLToPath(new URL("../vercel.json", import.meta.url)), "utf8"),
     ) as unknown;
+    // The fixture builds without the Vercel adapter, so A11 (the function) has nothing to check.
     const results = runAgentChecks({ files, vercelJson, site: "https://fixture.example" });
-    expect(Object.fromEntries(results)).toEqual({ A1: [], A2: [], A3: [], A4: [], A5: [], A7: [] });
+    expect(Object.fromEntries(results)).toEqual({
+      A1: [],
+      A2: [],
+      A3: [],
+      A4: [],
+      A5: [],
+      A7: [],
+      A11: [],
+    });
   });
 });
 

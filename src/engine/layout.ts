@@ -39,18 +39,16 @@ export function measureLayout(
   ctx.font = font;
   ctx.textBaseline = "top";
   const cw = ctx.measureText("M").width;
-  return {
+  return { w, h, font, cw, ch: cellHeight(fs), fit: measureFit(w, h, header, talk) };
+}
+
+/** Where the render goes in a window of `w` by `h`: the space the header and the prompt leave free. */
+export function measureFit(w: number, h: number, header: Element, talk: Element): Fit {
+  return fit(
     w,
     h,
-    font,
-    cw,
-    ch: cellHeight(fs),
-    fit: fit(
-      w,
-      h,
-      header.getBoundingClientRect(),
-      talk.getBoundingClientRect(),
-      matchMedia(STACKED_QUERY).matches,
-    ),
-  };
+    header.getBoundingClientRect(),
+    talk.getBoundingClientRect(),
+    matchMedia(STACKED_QUERY).matches,
+  );
 }
