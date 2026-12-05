@@ -6,3 +6,4 @@ tests/.runs/
 test-results/
 playwright-report/
 .lighthouseci/
+.impeccable/
