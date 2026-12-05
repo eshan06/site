@@ -1,0 +1,13 @@
+# The one place the owner's profile is written.
+# Each value in double braces that starts with "captain" is a placeholder the owner replaces before launch.
+# Never add an email address, phone number, or street address (see AGENTS.md).
+name: "{{captain: full name}}"
+handle: eshan06
+byline: "{{captain: one-line bio}}"
+tagline: "{{captain: one sentence about who this is}}"
+intro: "{{captain: two or three sentences for the human view}}"
+sameAs:
+  - https://github.com/eshan06
+avatar: https://github.com/eshan06.png
+# Set to true only when every placeholder is replaced: production builds then fail on any placeholder.
+launched: false
