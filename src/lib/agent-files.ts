@@ -158,8 +158,8 @@ export const AI_AGENTS = [
   "MistralAI-User",
 ] as const;
 
-/** The Content Signals the site sends: search and answers are welcome. */
-export const CONTENT_SIGNAL = "search=yes, ai-input=yes";
+/** The Content Signals the site sends: search, answers, and AI training are welcome. */
+export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
 
 /** `robots.txt`: everyone may crawl, AI agents are named, and the sitemap is listed. */
 export function robotsTxt(site: string): string {
