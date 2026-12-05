@@ -4,11 +4,9 @@ Eshan's personal site, built agent-first.
 Agents are the primary readers: the site publishes `llms.txt`, `llms-full.txt`, a Markdown version of every page, and JSON-LD describing its owner as a schema.org `Person`.
 Humans get a playful, distinctive view on top of the same content.
 
-`/` is the agent view: `# eshan06`, "made for agents", how to read the site, and an agent prompt, on deep blue.
-The prompt sends typed commands (`whoami`, `ls projects`, `open <slug>`, `cat llms.txt`, `help`) to `POST /agent` and shows the Markdown answer; typing `human` goes to `/humans`.
-A scripted demo, labeled `replay`, runs locally and sends no requests.
-Behind the text, the render engine in `src/engine/` draws a live torus knot in text characters; it holds still under reduced motion and while paused, and stops while the tab is hidden.
-Without JavaScript it links `/humans`, `/llms.txt`, and `/index.md` in place of the prompt, and shows a still frame of the knot rastered at build time.
+`/` is the agent view: `# Eshan Shah`, "made for agents", and the files agents read (`/llms.txt`, `/llms-full.txt`, `/index.md`, `/sitemap.xml`, `/robots.txt`) as plain links, on deep blue.
+Behind the text, the render engine in `src/engine/` draws a live torus knot in text characters, pulsing and swirling into the next knot on its own beat; it holds still under reduced motion and while paused, and stops while the tab is hidden.
+Without JavaScript the pause toggle hides and a still frame of the knot, rastered at build time, stands in for the render.
 `/humans`, every `/projects/<slug>` page, and the 404 are the human view: plain black serif text on white in one column, with no JavaScript.
 
 It is a static [Astro](https://astro.build) site deployed on [Vercel](https://vercel.com), with one Vercel Function, `/agent`.
@@ -53,7 +51,7 @@ The graph always holds the owner as a `Person` (`/#person`) and the site as a `W
 `/` and `/humans` add a `ProfilePage` and the project list, and each project page adds a `WebPage` and a `SoftwareSourceCode` (`/projects/<slug>#project`).
 The graph never carries an `email`, `telephone`, or `address` key.
 
-`POST /agent` takes one command of at most 200 bytes and answers in Markdown from answers built at build time from the route table, so they match the twins.
+`POST /agent`, listed in `llms.txt`, takes one command (`whoami`, `ls projects`, `open <slug>`, `cat llms.txt`, `human`, `help`) of at most 200 bytes and answers in Markdown from answers built at build time from the route table, so they match the twins.
 It never echoes input and returns 404, 405, 413, and 429 in Markdown; `GET /agent` lists the commands.
 The code is in `src/pages/agent.ts` and `src/lib/agent-endpoint.ts`.
 The 429 comes from a Vercel WAF rate-limit rule with the id `agent`, and the endpoint serves normally while the project has no such rule.

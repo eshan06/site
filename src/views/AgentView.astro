@@ -1,30 +1,17 @@
 ---
-// `/`, the agent view (approved prototype 05): the header, the corner controls, the agent prompt
-// (backed by `POST /agent`), and the render engine drawing behind them.
+// `/`, the agent view (approved prototype 05): the header with the files agents read, the corner
+// controls, and the render engine drawing behind them. `POST /agent` is listed in `llms.txt`.
 import DiscoveryLinks from "../components/DiscoveryLinks.astro";
 import JsonLd from "../components/JsonLd.astro";
-import { answerLines, MAX_COMMAND_BYTES } from "../agent/commands.ts";
-import { buildAnswerTable, FIRST_COMMAND } from "../lib/agent-answers.ts";
 import { getProfile } from "../lib/human-pages.ts";
-import {
-  agentDescription,
-  MADE_FOR,
-  PROMPT_LABEL,
-  PROMPT_PLACEHOLDER,
-  REPLAY_LABEL,
-} from "../lib/agent-view.ts";
-import { serializeJson } from "../lib/json-ld.ts";
-import { getAgentFileInput, getRoutes, siteOrigin } from "../lib/routes.ts";
+import { agentDescription, agentFiles, MADE_FOR } from "../lib/agent-view.ts";
+import { getRoutes, siteOrigin } from "../lib/routes.ts";
 import { stillFrame } from "../engine/still.ts";
 import "../styles/agent.css";
 
 const profile = await getProfile();
 const route = (await getRoutes()).find((candidate) => candidate.kind === "agent-home");
 if (!route) throw new Error("The route table has no / route.");
-// The answers `POST /agent` gives; the prompt's replay answers from this copy without a request.
-const answers = buildAnswerTable(await getAgentFileInput(Astro.site));
-const first = answers[FIRST_COMMAND];
-if (first === undefined) throw new Error(`The answer table has no ${FIRST_COMMAND}.`);
 ---
 
 <!doctype html>
@@ -37,7 +24,7 @@ if (first === undefined) throw new Error(`The answer table has no ${FIRST_COMMAN
     <meta name="description" content={agentDescription(profile)} />
     <DiscoveryLinks twinPath={route.twinPath} />
     <JsonLd graph={route.toJsonLd(siteOrigin(Astro.site))} />
-    <!-- Runs before first paint, so the prompt and pause show without a layout shift. -->
+    <!-- Runs before first paint, so the pause toggle shows without a layout shift. -->
     <script is:inline>
       document.documentElement.classList.add("js");
     </script>
@@ -66,57 +53,22 @@ if (first === undefined) throw new Error(`The answer table has no ${FIRST_COMMAN
           {route.title}
         </h1>
         <p class="made">{MADE_FOR}</p>
-        <p class="how">
-          read <a href="/llms.txt">/llms.txt</a>, or send <code>Accept: text/markdown</code> to any
-          URL
-        </p>
+        <ul class="files" aria-label="Files for agents">
+          {agentFiles(route.twinPath).map((path) => (
+            <li>
+              <a href={path}>{path}</a>
+            </li>
+          ))}
+        </ul>
       </header>
 
       <noscript>
         <pre class="still" aria-hidden="true">{stillFrame()}</pre>
       </noscript>
-
-      <section class="talk" aria-label="Talk to the site">
-        <form autocomplete="off">
-          <label for="cmd">{PROMPT_LABEL}</label>
-          <input
-            id="cmd"
-            name="cmd"
-            spellcheck="false"
-            autocapitalize="off"
-            maxlength={MAX_COMMAND_BYTES}
-            placeholder={PROMPT_PLACEHOLDER}
-          />
-        </form>
-        <!-- After the form, so focus goes from the prompt to the answer's links; CSS shows it above. -->
-        <div class="re" aria-live="off">
-          <p class="q">
-            <span class="tag">{REPLAY_LABEL}</span> › {FIRST_COMMAND}
-          </p>
-          <div class="a">
-            {answerLines(first).map((parts) => (
-              <p>
-                {parts.map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}
-              </p>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <noscript>
-        <p class="nojs">
-          read <a href="/humans">/humans</a>, <a href="/llms.txt">/llms.txt</a>, or{" "}
-          <a href={route.twinPath}>{route.twinPath}</a>
-        </p>
-      </noscript>
     </main>
 
-    <script is:inline type="application/json" id="answers" set:html={serializeJson(answers)} />
     <script>
       import { initPause } from "../agent/controls.ts";
-      import type { AnswerTable } from "../agent/commands.ts";
-      import { initPrompt } from "../agent/prompt.ts";
-      import { HUMAN_COMMAND, REPLAY_LABEL } from "../lib/agent-view.ts";
       import { startEngine, type Engine } from "../engine/index.ts";
 
       const root = document.documentElement;
@@ -124,33 +76,11 @@ if (first === undefined) throw new Error(`The answer table has no ${FIRST_COMMAN
       const bg = document.querySelector<HTMLCanvasElement>("#bg");
       const glow = document.querySelector<HTMLCanvasElement>("#glow");
       const header = document.querySelector("header.id");
-      const talk = document.querySelector(".talk");
-      const form = talk?.querySelector("form");
-      const input = talk?.querySelector("input");
-      const re = talk?.querySelector<HTMLElement>(".re");
-      const q = re?.querySelector<HTMLElement>(".q");
-      const a = re?.querySelector<HTMLElement>(".a");
 
       let engine: Engine | undefined;
       if (pause) initPause(pause, root, (paused) => engine?.setPaused(paused));
-      if (bg && glow && header && talk) {
-        engine = startEngine({ bg, glow, header, talk, root }, root.hasAttribute("data-paused"));
-      }
-      if (form && input && re && q && a) {
-        const table = JSON.parse(
-          document.getElementById("answers")?.textContent ?? "{}",
-        ) as AnswerTable;
-        initPrompt(
-          { form, input, re, q, a },
-          {
-            table,
-            reactions: () => engine,
-            paused: () => root.hasAttribute("data-paused"),
-            reduce: matchMedia("(prefers-reduced-motion: reduce)"),
-            replayLabel: REPLAY_LABEL,
-            humanCommand: HUMAN_COMMAND,
-          },
-        );
+      if (bg && glow && header) {
+        engine = startEngine({ bg, glow, header, root }, root.hasAttribute("data-paused"));
       }
     </script>
   </body>

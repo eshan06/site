@@ -68,7 +68,7 @@ function homeMarkdown(profile: Profile, projects: readonly ProjectEntry[]): stri
   });
 
   return [
-    `# ${profile.handle}`,
+    `# ${profile.name}`,
     "",
     `${profile.name}: ${profile.byline}`,
     "",
@@ -129,7 +129,7 @@ export function buildRoutes({ profile, projects }: RouteTableInput): Route[] {
     route({
       path: "/",
       kind: "agent-home",
-      title: profile.handle,
+      title: profile.name,
       summary: profile.byline,
       toMarkdown: home,
     }),

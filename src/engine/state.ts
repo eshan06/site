@@ -1,5 +1,6 @@
 // The render's moving state and how it steps: spin, warp, dolly zoom, morph between knots,
-// pulses, scanner sweeps, and shockwave rings (approved prototype 05). Pure: no DOM.
+// pulses, scanner sweeps, shockwave rings, and the beat that sets them off (approved
+// prototype 05). Pure: no DOM.
 import { K2_CLOSE, K2_REST } from "./frame.ts";
 import { BULGE, SCALE_MAX, TAU, WAVES } from "./shapes.ts";
 
@@ -26,6 +27,10 @@ export const SCAN_SWEEP = 0.85;
 export const MORPH_TIME = 1.8;
 /** The shortest gap between two flashes, in seconds (WCAG 2.3.1: no more than three a second). */
 export const FLASH_GAP = 1;
+/** The beat, in seconds of running time: the first pulse, the gap between pulses, and the swirl's delay after its pulse. */
+export const BEAT_FIRST = 2.8;
+export const BEAT_EVERY = 7;
+export const BEAT_SWIRL = 0.65;
 
 export interface State {
   /** Seconds the render has run. */
@@ -33,7 +38,7 @@ export interface State {
   yaw: number;
   pitch: number;
   roll: number;
-  /** Extra spin, warp, and flash after a request or reply; each decays. */
+  /** Extra spin, warp, and flash after a pulse or swirl; each decays. */
   spin: number;
   warp: number;
   flash: number;
@@ -67,6 +72,9 @@ export interface State {
   readonly pulsesC: Pulse[];
   readonly rings: Ring[];
   readonly scans: { age: number }[];
+  /** The beat: when the next pulse goes out, and when the pending swirl comes (Infinity: none). */
+  pulseAt: number;
+  swirlAt: number;
 }
 
 export function createState(nt: number): State {
@@ -101,6 +109,8 @@ export function createState(nt: number): State {
     pulsesC: [],
     rings: [],
     scans: [],
+    pulseAt: BEAT_FIRST,
+    swirlAt: Infinity,
   };
   resizeTube(s, nt);
   return s;
@@ -235,21 +245,38 @@ export function request(s: State, rand: () => number): void {
   s.sclV += 0.9;
 }
 
-/** Moves on to the next knot; `animate` shreds and re-forms it, otherwise it swaps at once. */
-export function nextKnot(s: State, knots: number, animate: boolean): void {
+/** Moves on to the next knot, shredding the current one and re-forming it as the next. */
+function nextKnot(s: State, knots: number): void {
   s.from = s.to;
   s.to = (s.to + 1) % knots;
-  s.morph = animate ? 0 : 1;
+  s.morph = 0;
 }
 
 /** The reply comes back: a cyan wave from the request's pulse, a shockwave at the centre, the next knot. */
 export function reply(s: State, knots: number, cx: number, cy: number, rand: () => number): void {
-  nextKnot(s, knots, true);
+  nextKnot(s, knots);
   flashTo(s, 0.35);
   s.spin += 0.5;
   const lastPulse = s.pulsesA.at(-1);
   s.pulsesC.push({ t0: lastPulse ? lastPulse.t0 : rand(), age: 0 });
   s.rings.push({ age: 0, x: cx, y: cy });
+}
+
+/**
+ * The render's own beat, run after each `step`: every `BEAT_EVERY` seconds a request goes out,
+ * and `BEAT_SWIRL` seconds later its reply swirls the knot into the next one, centred at `cx`, `cy`.
+ * It counts the state's running time, so it waits while the render is frozen.
+ */
+export function beat(s: State, knots: number, cx: number, cy: number, rand: () => number): void {
+  if (s.time >= s.swirlAt) {
+    s.swirlAt = Infinity;
+    reply(s, knots, cx, cy, rand);
+  }
+  if (s.time >= s.pulseAt) {
+    s.pulseAt = s.time + BEAT_EVERY;
+    s.swirlAt = s.time + BEAT_SWIRL;
+    request(s, rand);
+  }
 }
 
 /** A tap on the render: a shockwave from that point and a little spin. */

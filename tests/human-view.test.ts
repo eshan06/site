@@ -26,11 +26,11 @@ describe("projectMeta", () => {
 });
 
 describe("documentTitle", () => {
-  it("appends the handle", () => {
-    expect(documentTitle("Some Project", "eshan06")).toBe("Some Project · eshan06");
+  it("appends the site's name", () => {
+    expect(documentTitle("Some Project", "Eshan Shah")).toBe("Some Project · Eshan Shah");
   });
 
-  it("does not repeat the handle", () => {
-    expect(documentTitle("eshan06", "eshan06")).toBe("eshan06");
+  it("does not repeat the site's name", () => {
+    expect(documentTitle("Eshan Shah", "Eshan Shah")).toBe("Eshan Shah");
   });
 });

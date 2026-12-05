@@ -1,6 +1,6 @@
 // The framing property test (plan section 3): at 9 window sizes, for every knot, every point of
 // the shred-and-re-form transition, the dolly zoom, the bounce, the scanner, and random rotations,
-// every lit cell sits inside the space the text leaves free and never over the header or prompt.
+// every lit cell sits inside the space the header leaves free and never over it.
 import { describe, expect, it } from "vitest";
 
 import {
@@ -10,6 +10,7 @@ import {
   K2_CLOSE,
   K2_REST,
   lens,
+  STACKED_BOTTOM,
   type Fit,
   type Rect,
 } from "../src/engine/frame.ts";
@@ -37,21 +38,15 @@ function stacked(w: number, h: number): boolean {
 }
 
 /**
- * The header and prompt boxes `agent.css` lays out at a window size, with `jitter` (0 to 1)
- * moving the edges that depend on the font by up to 40 px, so the test holds for any font.
+ * The header box `agent.css` lays out at a window size, with `jitter` (0 to 1) moving the edges
+ * that depend on the font by up to 40 px, so the test holds for any font.
  */
-function boxes(w: number, h: number, jitter: () => number): { header: Rect; talk: Rect } {
+function headerBox(w: number, h: number, jitter: () => number): Rect {
   const j = () => (jitter() * 2 - 1) * 40;
   if (stacked(w, h)) {
-    return {
-      header: { left: 18, top: 70, right: Math.min(w - 18, 477 + j()), bottom: 200 + j() },
-      talk: { left: 18, top: h - 20 - 120 + j(), right: w - 18, bottom: h - 20 },
-    };
+    return { left: 18, top: 70, right: Math.min(w - 18, 477 + j()), bottom: 190 + j() };
   }
-  return {
-    header: { left: 30, top: 26, right: 477 + j(), bottom: 150 + j() },
-    talk: { left: 30, top: h - 28 - 110 + j(), right: 470, bottom: h - 28 },
-  };
+  return { left: 30, top: 26, right: 477 + j(), bottom: 150 + j() };
 }
 
 function overlaps(a: Rect, b: Rect): boolean {
@@ -102,8 +97,10 @@ describe("framing at 9 window sizes", () => {
       const bad: string[] = [];
 
       for (let layout = 0; layout < 3; layout++) {
-        const { header, talk } = boxes(w, h, rand);
-        const fr: Fit = fit(w, h, header, talk, stacked(w, h));
+        const header = headerBox(w, h, rand);
+        const fr: Fit = fit(w, h, header, stacked(w, h));
+        // Stacked, the bottom margin stays clear too.
+        const foot: Rect = { left: 0, top: h - STACKED_BOTTOM, right: w, bottom: h };
         const { nt, nu } = sampleCounts(fr.fitR);
         const shapes = buildShapes(nt, nu, rand);
         const state: State = createState(nt);
@@ -134,7 +131,9 @@ describe("framing at 9 window sizes", () => {
                   bad.push(`${where} is off screen`);
                 }
                 if (overlaps(cell, header)) bad.push(`${where} covers the header`);
-                if (overlaps(cell, talk)) bad.push(`${where} covers the prompt`);
+                if (stacked(w, h) && overlaps(cell, foot)) {
+                  bad.push(`${where} covers the bottom margin`);
+                }
                 // Inside the fitted circle, give or take the one cell a splat or the scanner's end adds.
                 const d = distance(fr.cx, fr.cy, cell);
                 if (d > fr.fitR + cw) bad.push(`${where} is ${d.toFixed(1)} px from the centre`);

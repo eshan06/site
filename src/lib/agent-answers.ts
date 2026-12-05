@@ -1,13 +1,10 @@
 // The answers `POST /agent` gives, built from the route table at build time, so they always match
-// the Markdown twins. The function, the browser prompt's replay, and `GET /agent` all read them.
+// the Markdown twins. `POST /agent` and `GET /agent` read them.
 // Pure, so it can be unit tested.
 import type { AnswerTable } from "../agent/commands.ts";
 import { MAX_COMMAND_BYTES } from "../agent/commands.ts";
 import { absoluteUrl, llmsTxt, type AgentFileInput } from "./agent-files.ts";
 import { linkText, type Route } from "./route-table.ts";
-
-/** The command the prompt shows answered before anything is typed. */
-export const FIRST_COMMAND = "whoami";
 
 /** The commands, in the order `help` lists them. */
 export const COMMANDS = [
@@ -67,7 +64,7 @@ export function buildAnswerTable(input: AgentFileInput): AnswerTable {
     .filter((line) => line.startsWith("## "))
     .map((line) => line.slice(3));
   table["cat llms.txt"] = [
-    `# ${profile.handle}`,
+    `# ${profile.name}`,
     `Sections: ${sections.join(" · ")}`,
     `${pathLink(site, "/llms.txt")} · ${pathLink(site, "/llms-full.txt")}`,
   ].join("\n\n");
@@ -87,7 +84,7 @@ export function agentHelp(input: AgentFileInput): string {
   const example = routes.find((route) => route.kind === "project");
   const slug = example ? slugOf(example) : "<slug>";
   return [
-    `# ${profile.handle}: POST /agent`,
+    `# ${profile.name}: POST /agent`,
     "",
     `> Send one command as the request body, at most ${MAX_COMMAND_BYTES} bytes. Every answer is Markdown with absolute links to the full files.`,
     "",

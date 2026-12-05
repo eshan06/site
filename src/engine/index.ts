@@ -3,6 +3,8 @@
 //
 // The loop runs only while every gate is open: motion allowed (not reduced), not paused,
 // the tab visible, and the canvas on screen. Otherwise the last frame stays on the canvas.
+// While it runs, the render keeps its own beat (see `beat` in state.ts): a pulse, then the
+// swirl into the next knot.
 import { measureFit, measureLayout, type Layout } from "./layout.ts";
 import { createPainter, paint, type Painter } from "./paint.ts";
 import { createGrid, fadeGlow, raster, type Grid } from "./raster.ts";
@@ -11,12 +13,6 @@ import { createStars, resetStars, stepStars } from "./stars.ts";
 import * as motion from "./state.ts";
 
 export interface Engine {
-  /** A request went out: pulse, scanner, dolly zoom. Ignored while frozen. */
-  request(): void;
-  /** The reply came back: wave, shockwave, and the knot shreds and re-forms as the next one. */
-  reply(): void;
-  /** A tap at a screen point: a shockwave from there. Ignored while frozen. */
-  tap(x: number, y: number): void;
   /** The pause toggle: freezes the render on its current frame. */
   setPaused(paused: boolean): void;
 }
@@ -24,9 +20,8 @@ export interface Engine {
 export interface EngineElements {
   readonly bg: HTMLCanvasElement;
   readonly glow: HTMLCanvasElement;
-  /** The header and the prompt: the render fits the space they leave free. */
+  /** The header: the render fits the space it leaves free. */
   readonly header: Element;
-  readonly talk: Element;
   /** Where the engine writes the render's centre (`--cx`, `--cy-pos`) for the sky gradient. */
   readonly root: HTMLElement;
 }
@@ -68,7 +63,7 @@ function run(
   }
 
   function layout(): void {
-    lay = measureLayout(el.bg, ctx, el.glow, el.header, el.talk);
+    lay = measureLayout(el.bg, ctx, el.glow, el.header);
     sample();
     grid = createGrid(lay.w, lay.h, lay.cw, lay.ch);
     painter = createPainter(grid.cols);
@@ -92,11 +87,11 @@ function run(
   }
 
   /**
-   * The header or the prompt changed size, such as when an answer arrives: fit the render into
-   * the new free space, keeping the canvases, the grid, and the stars.
+   * The header changed size, such as when a font loads: fit the render into the new free space,
+   * keeping the canvases, the grid, and the stars.
    */
   function refit(): void {
-    const next = measureFit(lay.w, lay.h, el.header, el.talk);
+    const next = measureFit(lay.w, lay.h, el.header);
     if (next.cx === lay.fit.cx && next.cy === lay.fit.cy && next.fitR === lay.fit.fitR) return;
     lay = { ...lay, fit: next };
     sample();
@@ -108,6 +103,7 @@ function run(
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
     motion.step(state, dt);
+    motion.beat(state, shapes.knots.length, lay.fit.cx, lay.fit.cy, rand);
     stepStars(stars, dt, state.warp, rand);
     fadeGlow(grid, dt);
     draw();
@@ -144,7 +140,9 @@ function run(
     (e) => motion.point(state, e.clientX, e.clientY, lay.fit.cx, lay.fit.cy, lay.fit.fitR),
     { passive: true },
   );
-  el.bg.addEventListener("pointerdown", (e) => engine.tap(e.clientX, e.clientY));
+  el.bg.addEventListener("pointerdown", (e) => {
+    if (!frozen()) motion.tap(state, e.clientX, e.clientY);
+  });
   let rq = 0;
   addEventListener("resize", () => {
     cancelAnimationFrame(rq);
@@ -167,22 +165,6 @@ function run(
   reduce.addEventListener("change", (e) => setStill(e.matches));
 
   const engine: Engine = {
-    request() {
-      if (frozen()) return;
-      motion.request(state, rand);
-    },
-    reply() {
-      if (frozen()) {
-        motion.nextKnot(state, shapes.knots.length, false);
-        draw();
-        return;
-      }
-      motion.reply(state, shapes.knots.length, lay.fit.cx, lay.fit.cy, rand);
-    },
-    tap(x, y) {
-      if (frozen()) return;
-      motion.tap(state, x, y);
-    },
     setPaused(value) {
       paused = value;
       sync();
@@ -191,7 +173,6 @@ function run(
 
   layout();
   boxes.observe(el.header);
-  boxes.observe(el.talk);
   setStill(still);
   return engine;
 }

@@ -34,13 +34,7 @@ function scene(w: number, h: number, seed: number) {
   const rand = seeded(seed);
   const fs = fontSize(w, h);
   const grid = createGrid(w, h, fs * 0.6, cellHeight(fs));
-  const fr: Fit = fit(
-    w,
-    h,
-    { left: 30, top: 26, right: 477, bottom: 150 },
-    { left: 30, top: h - 138, right: 470, bottom: h - 28 },
-    false,
-  );
+  const fr: Fit = fit(w, h, { left: 30, top: 26, right: 477, bottom: 150 }, false);
   const { nt, nu } = sampleCounts(fr.fitR);
   const shapes: Shapes = buildShapes(nt, nu, rand);
   const state = motion.createState(nt);
@@ -189,14 +183,44 @@ describe("motion", () => {
     expect(Math.max(...s.amb, ...s.cya)).toBe(0);
   });
 
-  it("swaps to the next knot at once when frozen, and shreds into it when moving", () => {
+  it("shreds into the next knot on a reply", () => {
     const s = motion.createState(600);
-    motion.nextKnot(s, 4, false);
-    expect([s.from, s.to, s.morph]).toEqual([0, 1, 1]);
     motion.reply(s, 4, 0, 0, Math.random);
-    expect([s.from, s.to, s.morph]).toEqual([1, 2, 0]);
+    expect([s.from, s.to, s.morph]).toEqual([0, 1, 0]);
     motion.step(s, motion.MORPH_TIME);
     expect(s.morph).toBe(1);
+    motion.reply(s, 4, 0, 0, Math.random);
+    expect([s.from, s.to, s.morph]).toEqual([1, 2, 0]);
+  });
+
+  it("keeps its own beat: a pulse, then the swirl into the next knot, every few seconds", () => {
+    const s = motion.createState(600);
+    const pulses: number[] = [];
+    const swirls: number[] = [];
+    let to = s.to;
+    for (let f = 0; f < 60 * 20; f++) {
+      motion.step(s, 1 / 60);
+      const before = s.pulsesA.length;
+      motion.beat(s, 4, 100, 100, Math.random);
+      if (s.pulsesA.length > before) pulses.push(s.time);
+      if (s.to !== to) {
+        swirls.push(s.time);
+        to = s.to;
+      }
+    }
+    const { BEAT_FIRST, BEAT_EVERY, BEAT_SWIRL } = motion;
+    const expected = [BEAT_FIRST, BEAT_FIRST + BEAT_EVERY, BEAT_FIRST + 2 * BEAT_EVERY];
+    expect(pulses.length).toBe(expected.length);
+    pulses.forEach((at, k) => expect(at).toBeCloseTo(expected[k] ?? NaN, 1));
+    expect(swirls.length).toBe(expected.length);
+    swirls.forEach((at, k) => expect(at).toBeCloseTo((expected[k] ?? NaN) + BEAT_SWIRL, 1));
+  });
+
+  it("holds the beat while the clock is stopped", () => {
+    const s = motion.createState(600);
+    for (let k = 0; k < 1000; k++) motion.beat(s, 4, 0, 0, Math.random);
+    expect(s.pulsesA.length).toBe(0);
+    expect(s.to).toBe(0);
   });
 
   it("keeps the bounce inside the scale the framing allows", () => {

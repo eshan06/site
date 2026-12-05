@@ -14,9 +14,9 @@ export interface FootLink {
 }
 
 interface Props {
-  /** The page's own title; the layout appends the handle. */
+  /** The page's own title; the layout appends the site's name. */
   title: string;
-  handle: string;
+  siteName: string;
   description: string;
   /** The page's Markdown twin, linked in the head and the footer. */
   twinPath?: string | undefined;
@@ -26,7 +26,7 @@ interface Props {
   jsonLd: Graph;
 }
 
-const { title, handle, description, twinPath, footLinks = [], jsonLd } = Astro.props;
+const { title, siteName, description, twinPath, footLinks = [], jsonLd } = Astro.props;
 ---
 
 <!doctype html>
@@ -35,7 +35,7 @@ const { title, handle, description, twinPath, footLinks = [], jsonLd } = Astro.p
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <title>{documentTitle(title, handle)}</title>
+    <title>{documentTitle(title, siteName)}</title>
     <meta name="description" content={description} />
     <DiscoveryLinks twinPath={twinPath} />
     <JsonLd graph={jsonLd} />

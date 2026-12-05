@@ -25,7 +25,7 @@ export function projectMeta(data: Pick<ProjectData, "year" | "tags">): string {
   return [String(data.year), ...data.tags].join(" · ");
 }
 
-/** A page's `<title>`: the page's own title, then the owner's handle. */
-export function documentTitle(title: string, handle: string): string {
-  return title === handle ? handle : `${title} · ${handle}`;
+/** A page's `<title>`: the page's own title, then the site's name. */
+export function documentTitle(title: string, siteName: string): string {
+  return title === siteName ? siteName : `${title} · ${siteName}`;
 }

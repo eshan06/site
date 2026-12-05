@@ -2,16 +2,14 @@
  * The agent view on `/` (approved prototype 05): text over a render on deep blue.
  * The render engine (src/engine/) draws on the two canvases; without JavaScript a still frame,
  * rastered at build time, stands in for it.
- * Two layout modes: wide (header top left, prompt bottom left, render on the right) and
- * stacked (render between the header and the prompt), switched by the same media query the
- * engine uses to frame the render.
+ * Two layout modes: wide (header top left, render on the right) and stacked (render under the
+ * header), switched by the same media query the engine uses to frame the render.
  */
 :root {
   color-scheme: dark;
   --fg: #eef1ff;
   --dim: #a3abc9;
   --cy: #63e6ff;
-  --am: #ffb357;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   /* The render's centre; the engine overwrites both with the fitted position. */
   --cx: 66%;
@@ -81,11 +79,6 @@ a:hover {
   text-decoration-color: var(--cy);
 }
 
-code {
-  color: var(--cy);
-  font: inherit;
-}
-
 :focus-visible {
   outline: 2px solid var(--cy);
   outline-offset: 3px;
@@ -132,7 +125,6 @@ main {
   z-index: 3;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   min-height: 100vh;
   min-height: 100dvh;
   padding: 26px 30px 28px;
@@ -169,98 +161,30 @@ main > * {
   letter-spacing: 0.06em;
 }
 
-.id .how {
+.id .files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2ch;
   max-width: 72ch;
-  margin: 6px 0 0 2px;
+  margin: 2px 0 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each link is a 24 px tall target (WCAG 2.5.8), also when the list wraps. */
+.id .files a {
+  display: inline-block;
   color: var(--dim);
+  line-height: 24px;
 }
 
-.id .how code {
-  white-space: nowrap;
-}
-
-.talk {
-  display: flex;
-  flex-direction: column;
-  width: min(440px, 100%);
-}
-
-/* The answer line sits above the prompt but follows it in the markup, so focus reaches it after. */
-.re {
-  order: -1;
-  min-height: 3.1em;
-  margin: 0 0 10px 2px;
-}
-
-.re p {
-  margin: 0;
-  overflow-wrap: anywhere;
-  /* Never leave one word alone on the last line, at any width. */
-  text-wrap: pretty;
-}
-
-.re .q {
-  color: var(--dim);
-}
-
-.re .tag {
-  color: var(--am);
-}
-
-.re .a {
-  color: var(--cy);
-}
-
-.re .a a {
-  color: inherit;
-}
-
-.talk form {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 2px;
-  border-bottom: 1px solid rgb(99 230 255 / 30%);
-}
-
-.talk form:focus-within {
-  border-bottom-color: var(--cy);
-}
-
-.talk label {
-  color: var(--am);
-  white-space: nowrap;
-}
-
-.talk input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
+.id .files a:hover {
   color: var(--fg);
-  font: inherit;
-  caret-color: var(--cy);
-  text-shadow: inherit;
 }
 
-.talk input.ghost {
-  color: #c7cde8;
-}
-
-.talk input::placeholder {
-  color: #8890b3;
-}
-
-/* Without JavaScript nothing moves and nothing answers: links replace the prompt and pause. */
-html:not(.js) .talk,
+/* Without JavaScript nothing moves, so the pause toggle hides. */
 html:not(.js) .pause {
   display: none;
-}
-
-.nojs {
-  margin: 0 0 0 2px;
-  color: var(--dim);
 }
 
 /* The build-time still frame, where the render would be: one monochrome frame of the knot. */
@@ -276,7 +200,7 @@ html:not(.js) .pause {
   user-select: none;
 }
 
-/* Stacked layout: the render sits between the header and the prompt. */
+/* Stacked layout: the render sits under the header. */
 @media (max-width: 760px), (max-aspect-ratio: 7/5) {
   :root {
     --cx: 50%;
@@ -286,14 +210,15 @@ html:not(.js) .pause {
     padding: 70px 18px 20px;
   }
 
-  .talk {
-    width: 100%;
+  /* Stacked, the still frame sits in the flow under the header, centred in the space left. */
+  main > noscript {
+    margin-block: auto;
   }
 
-  /* Stacked, the still frame sits in the flow between the header and the links, so it never covers them. */
   .still {
     position: static;
-    align-self: center;
+    width: fit-content;
+    margin-inline: auto;
     transform: none;
     font-size: min(2.3vw, 2.4vh, 12px);
   }
