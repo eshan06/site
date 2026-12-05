@@ -95,11 +95,11 @@ function run(
 
   /** Starts or stops the loop to match the gates. */
   function sync(): void {
-    const run = !frozen() && !hidden && onScreen;
-    if (run && !raf) {
+    const live = !frozen() && !hidden && onScreen;
+    if (live && !raf) {
       last = 0;
       raf = requestAnimationFrame(frame);
-    } else if (!run && raf) {
+    } else if (!live && raf) {
       cancelAnimationFrame(raf);
       raf = 0;
     }
