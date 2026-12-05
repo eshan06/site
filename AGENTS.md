@@ -3,7 +3,8 @@
 ## Public content rule
 
 This repository is public.
-Never add anything from a work trial, a client, or a company.
+The owner's own work experience, as the owner wrote it, is allowed.
+Never add anything from a work trial or a client engagement.
 Feature only projects the owner has approved.
 Never add an email address, phone number, or street address.
 New external links may point only to the owner's own profiles or projects.
