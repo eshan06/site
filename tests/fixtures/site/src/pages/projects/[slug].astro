@@ -1,15 +1,13 @@
 ---
-import { getRoutes, type Route } from "../../../../../../src/lib/routes.ts";
+// The real project page, built against the fixture content.
+import { getProjectPaths, type ProjectPage } from "../../../../../../src/lib/human-pages.ts";
+import ProjectView from "../../../../../../src/views/ProjectView.astro";
 
 export async function getStaticPaths() {
-  const routes = await getRoutes();
-  return routes
-    .filter((route) => route.kind === "project")
-    .map((route) => ({ params: { slug: route.path.split("/").at(-1) }, props: { route } }));
+  return getProjectPaths();
 }
 
-const { route } = Astro.props as { route: Route };
+const page = Astro.props as ProjectPage;
 ---
 
-<h1>{route.title}</h1>
-<pre>{route.toMarkdown()}</pre>
+<ProjectView {...page} />

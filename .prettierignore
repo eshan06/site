@@ -3,3 +3,6 @@ dist/
 .vercel/
 package-lock.json
 tests/.runs/
+test-results/
+playwright-report/
+.lighthouseci/
