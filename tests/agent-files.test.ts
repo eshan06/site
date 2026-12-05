@@ -177,26 +177,25 @@ describe("llmsTxt", () => {
     expect(llmsTxt(input([project("one", "One", 1)]))).toContain("## Projects\n\n1 project.\n");
   });
 
-  it("lists the work experience as notes, newest role first, before the first section", () => {
+  it("lists the work experience as an Experience section, newest role first", () => {
     const text = llmsTxt(input([], ROLES));
     expect(text).toContain(
       [
-        "### Experience",
+        "## Experience",
         "",
-        "- Intern, Newer Co, Seattle, WA (May 2026 - August 2026)",
-        "- Researcher, Older Co, Montclair, NJ (June 2023 - August 2023)",
+        "- [Intern, Newer Co](https://site.example/index.md): Seattle, WA (May 2026 - August 2026)",
+        "- [Researcher, Older Co](https://site.example/index.md): Montclair, NJ (June 2023 - August 2023)",
         "",
-        "Each role's details are on the [home page](https://site.example/index.md).",
-        "",
-        "## Start here",
-        "",
-        "- [Home](https://site.example/index.md): Who this is, work experience, and the projects",
+        "## Talk to it",
       ].join("\n"),
+    );
+    expect(text).toContain(
+      "- [Home](https://site.example/index.md): Who this is, work experience, and the projects",
     );
     expect(parseLlmsTxt(text).errors).toEqual([]);
   });
 
-  it("leaves the experience notes out when there is no experience", () => {
+  it("leaves the Experience section out when there is no experience", () => {
     expect(llmsTxt(input())).not.toContain("Experience");
   });
 

@@ -75,17 +75,16 @@ function profileLinkName(url: string): string {
   return `${hostname.replace(/^www\./, "")}${pathname}`.replace(/\/$/, "");
 }
 
-/** The work experience as `llms.txt` notes: one line per role, newest first. */
-function experienceNotes(experience: readonly ExperienceEntry[], homeUrl: string): string[] {
+/** The work experience as an `llms.txt` section: one link per role, newest first. */
+function experienceSection(experience: readonly ExperienceEntry[], homeUrl: string): string[] {
   if (experience.length === 0) return [];
   return [
-    "### Experience",
+    "## Experience",
     "",
     ...sortedExperience(experience).map(
-      ({ data }) => `- ${data.role}, ${data.company}, ${data.location} (${experiencePeriod(data)})`,
+      ({ data }) =>
+        `- [${linkText(`${data.role}, ${data.company}`)}](${homeUrl}): ${data.location} (${experiencePeriod(data)})`,
     ),
-    "",
-    `Each role's details are on the [home page](${homeUrl}).`,
     "",
   ];
 }
@@ -121,7 +120,6 @@ export function llmsTxt({ routes, profile, site, experience = [] }: AgentFileInp
     "",
     "Every HTML page embeds one schema.org JSON-LD graph: the Person who owns this site, the WebSite, and what the page is about.",
     "",
-    ...experienceNotes(experience, url(home.twinPath)),
     "## Start here",
     "",
     `- [Home](${url(home.twinPath)}): Who this is, ${experience.length > 0 ? "work experience, " : ""}and the projects`,
@@ -130,6 +128,7 @@ export function llmsTxt({ routes, profile, site, experience = [] }: AgentFileInp
     "",
     ...projectLines,
     "",
+    ...experienceSection(experience, url(home.twinPath)),
     "## Talk to it",
     "",
     `- [POST /agent](${url("/agent")}): One command in, such as \`whoami\`, Markdown out; GET lists the commands`,
